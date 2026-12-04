@@ -84,7 +84,7 @@ export default function ObservationsPage() {
                   <option value="">Tất cả loài</option>
                   {sortedSpecies.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name === s.scientificName ? s.name : `${s.name} — ${s.scientificName}`}
+                      {s.name === s.scientificName ? s.name : `${s.name} (${s.scientificName})`}
                     </option>
                   ))}
                 </select>
@@ -283,7 +283,7 @@ function ObservationDrawer({ obs, user, canReview, isAdmin, onClose, onChanged, 
       {own && !isAdmin && obs.status === 'PENDING' && (
         <div className="notice">
           <Icon name="info" />
-          <span>Đây là bản ghi của bạn — cần một kiểm lâm hoặc quản trị viên khác duyệt.</span>
+          <span>Đây là bản ghi của bạn. Cần một kiểm lâm hoặc quản trị viên khác duyệt.</span>
         </div>
       )}
       <dl className="dl">
@@ -420,7 +420,7 @@ function NewObservationDrawer({ species, onClose, onCreated }) {
               <option value="">Chọn loài…</option>
               {species.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name === s.scientificName ? s.name : `${s.name} — ${s.scientificName}`}
+                  {s.name === s.scientificName ? s.name : `${s.name} (${s.scientificName})`}
                 </option>
               ))}
             </select>

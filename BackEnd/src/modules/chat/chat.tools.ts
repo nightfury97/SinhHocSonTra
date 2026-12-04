@@ -94,7 +94,7 @@ const brief = (s: { name: string; scientificName: string; group: string; status:
   ten_viet: s.name,
   ten_khoa_hoc: s.scientificName,
   nhom: GROUP_VI[s.group] ?? s.group,
-  ho: s.family ?? 'chưa rõ',
+  ...(s.family ? { ho: s.family } : {}),
   hang_iucn: STATUS_VI[s.status] ?? s.status,
 });
 

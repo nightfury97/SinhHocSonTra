@@ -347,8 +347,8 @@ function ImportDrawer({ onClose, onImported }) {
         <Field label="Loại dữ liệu" className="span-2">
           {(id) => (
             <select id={id} className="select" value={form.kind} onChange={set('kind')}>
-              <option value="occurrences">Ghi nhận loài — CSV chuẩn Darwin Core</option>
-              <option value="transects">Khảo sát tuyến — Excel, mỗi sheet một năm</option>
+              <option value="occurrences">Ghi nhận loài (CSV chuẩn Darwin Core)</option>
+              <option value="transects">Khảo sát tuyến (Excel, mỗi sheet một năm)</option>
             </select>
           )}
         </Field>
@@ -358,13 +358,13 @@ function ImportDrawer({ onClose, onImported }) {
         <Field label="Tên hiển thị">{(id) => <input id={id} className="input" value={form.name} onChange={set('name')} />}</Field>
         {form.kind === 'transects' && (
           <>
-            <Field label="Loài được khảo sát" hint="File không ghi tên loài — chọn loài mục tiêu.">
+            <Field label="Loài được khảo sát" hint="File không ghi tên loài. Chọn loài mục tiêu.">
               {(id) => (
                 <select id={id} className="select sci" value={form.species} onChange={set('species')}>
                   {sortedSpecies.map((s) => (
                     <option key={s.id} value={s.scientificName}>
                       {s.scientificName}
-                      {s.name !== s.scientificName ? ` — ${s.name}` : ''}
+                      {s.name !== s.scientificName ? ` (${s.name})` : ''}
                     </option>
                   ))}
                 </select>
@@ -389,7 +389,7 @@ function ImportReport({ report, committed }) {
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
       <div className={`notice ${committed ? 'notice--ok' : ''}`}>
         <Icon name={committed ? 'check' : 'info'} />
-        <span>{committed ? 'Đã nhập vào cơ sở dữ liệu.' : 'Kết quả kiểm tra thử — chưa ghi gì. Xem kỹ rồi bấm "Nhập vào CSDL".'}</span>
+        <span>{committed ? 'Đã nhập vào cơ sở dữ liệu.' : 'Kết quả kiểm tra thử, chưa ghi gì. Xem kỹ rồi bấm "Nhập vào CSDL".'}</span>
       </div>
 
       {isTransect ? (
@@ -421,7 +421,7 @@ function ImportReport({ report, committed }) {
                   <ul className="report-list">
                     {s.flagged.map((f) => (
                       <li key={f.group}>
-                        <span className="mono">{f.group}</span> — {f.reason}
+                        <span className="mono">{f.group}</span>: {f.reason}
                       </li>
                     ))}
                   </ul>

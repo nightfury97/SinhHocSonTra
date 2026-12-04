@@ -20,6 +20,7 @@ export default function OverviewPage() {
   const list = species.data ?? [];
   const threatened = list.filter((s) => IUCN_BY_VALUE[s.status]?.threatened);
   const curation = list.filter(needsCuration).length;
+  const hasThumbs = threatened.some((t) => t.primaryImage);
   const years = summary.data ?? [];
   const latest = years[years.length - 1];
 
@@ -87,18 +88,18 @@ export default function OverviewPage() {
         </section>
       </div>
 
-      <div className={user ? 'grid-2 grid-2--even' : 'grid-2'}>
+      <div className="grid-2">
         {user && (
         <section className="panel">
           <div className="panel__head">
             <h2>Cần xử lý</h2>
           </div>
-          <ul className="feed">
+          <ul className="feed feed--work">
             <WorkItem
               to="/khao-sat?co=1"
               count={flagged.data?.length}
               label="điểm khảo sát bị gắn cờ"
-              hint="Toạ độ hoặc độ cao bất thường — cần đối chiếu sổ thực địa."
+              hint="Toạ độ hoặc độ cao bất thường, cần đối chiếu sổ thực địa."
             />
             <WorkItem
               to="/quan-sat?trang-thai=PENDING"
@@ -133,8 +134,8 @@ export default function OverviewPage() {
                 .sort((a, b) => b._count.observations - a._count.observations)
                 .slice(0, 8)
                 .map((s) => (
-                  <li key={s.id} style={{ gridTemplateColumns: 'auto auto minmax(0, 1fr) auto', alignItems: 'center' }}>
-                    <SpeciesThumb species={s} size={44} />
+                  <li key={s.id} style={{ gridTemplateColumns: hasThumbs ? 'auto auto minmax(0, 1fr) auto' : 'auto minmax(0, 1fr) auto', alignItems: 'center' }}>
+                    <SpeciesThumb species={s} size={44} reserve={hasThumbs} />
                     <IucnBadge status={s.status} />
                     <span style={{ minWidth: 0 }}>
                       {user ? (

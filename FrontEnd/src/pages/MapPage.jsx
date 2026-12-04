@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { Field } from '../components/ui.jsx';
 import MapDetailPanel from '../components/MapDetailPanel.jsx';
 import Icon from '../components/Icon.jsx';
-import { GROUPS, GROUP_BY_VALUE } from '../lib/taxa.js';
+import { BASIS, GROUPS, GROUP_BY_VALUE, IUCN } from '../lib/taxa.js';
 import { fmtNum } from '../lib/format.js';
 
 // Bản đồ nền offline tự host (TileServer GL) — xem QK4/map-module/offline-services.
@@ -21,6 +21,8 @@ const loadOpen = () => {
 };
 
 const SON_TRA = { center: [108.272, 16.118], zoom: 12.4 };
+// Khoá bản đồ quanh bán đảo (Tây-Nam, Đông-Bắc), có chừa lề để kéo xem rìa.
+const SON_TRA_BOUNDS = [[108.18, 16.045], [108.37, 16.185]];
 
 /** MapLibre không hiểu var()/oklch(): vẽ token lên canvas 1px rồi đọc lại RGB. */
 function resolveColor(token) {
@@ -41,6 +43,35 @@ const fold = (v) =>
     .toLowerCase()
     .trim();
 
+const HABITATS = { PLANTATION: 'Rừng trồng', RICH: 'Rừng giàu', POOR: 'Rừng nghèo' };
+const IUCN_SHORT = { HERITAGE: 'Cây di sản' };
+const toggled = (set, v) => {
+  const next = new Set(set);
+  if (next.has(v)) next.delete(v);
+  else next.add(v);
+  return next;
+};
+
+/** Nhóm chip chọn nhiều: không chọn gì nghĩa là không lọc. Chip hết dữ liệu thì mờ đi và không bấm được. */
+function ChipSet({ id, label, hint, options, selected, onToggle }) {
+  return (
+    <div className="field">
+      <span className="field__label" id={id}>
+        {label}
+      </span>
+      <div className="map-filters__row" role="group" aria-labelledby={id}>
+        {options.map((o) => (
+          <button key={o.value} type="button" role="checkbox" aria-checked={selected.has(o.value)} className="chip chip--choice" disabled={o.count === 0} title={o.title} aria-label={o.title ? `${o.label}, ${o.title}` : undefined} onClick={() => onToggle(o.value)}>
+            {o.label}
+            {o.count !== undefined && <span className="num faint">{fmtNum(o.count)}</span>}
+          </button>
+        ))}
+      </div>
+      {hint && <p className="field__hint">{hint}</p>}
+    </div>
+  );
+}
+
 export default function MapPage() {
   const container = useRef(null);
   const mapRef = useRef(null);
@@ -54,6 +85,12 @@ export default function MapPage() {
   const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState('');
   const [speciesId, setSpeciesId] = useState(''); // loài đã chọn từ gợi ý
+  const [statuses, setStatuses] = useState(() => new Set()); // hạng IUCN
+  const [months, setMonths] = useState(() => new Set());
+  const [basis, setBasis] = useState(() => new Set());
+  const [transects, setTransects] = useState(() => new Set());
+  const [habitats, setHabitats] = useState(() => new Set());
+  const [minSize, setMinSize] = useState(1);
   const [fitTick, setFitTick] = useState(0);
   const geoRef = useRef({ obs: [], sight: [] });
   const [filtersOpen, setFiltersOpen] = useState(loadOpen);
@@ -68,7 +105,7 @@ export default function MapPage() {
   const speciesIndex = useMemo(() => {
     const m = new Map();
     for (const p of points.data ?? []) {
-      const e = m.get(p.species.id) ?? { id: p.species.id, name: p.species.name, sci: p.species.scientificName, group: p.species.group, count: 0, key: fold(`${p.species.name} ${p.species.scientificName}`) };
+      const e = m.get(p.species.id) ?? { id: p.species.id, name: p.species.name, sci: p.species.scientificName, group: p.species.group, status: p.species.status, count: 0, key: fold(`${p.species.name} ${p.species.scientificName}`) };
       e.count += 1;
       m.set(p.species.id, e);
     }
@@ -80,8 +117,18 @@ export default function MapPage() {
     () => (q && !speciesId ? [...speciesIndex.values()].filter((e) => e.key.includes(q)).sort((a, b) => b.count - a.count).slice(0, 6) : []),
     [q, speciesId, speciesIndex]
   );
-  const matchObs = (p) => (speciesId ? p.species.id === speciesId : !q || fold(`${p.species.name} ${p.species.scientificName}`).includes(q));
+  const matchObs = (p) => {
+    if (speciesId ? p.species.id !== speciesId : q && !fold(`${p.species.name} ${p.species.scientificName}`).includes(q)) return false;
+    if (statuses.size && !statuses.has(p.species.status)) return false;
+    if (months.size && !months.has(new Date(p.observedAt).getUTCMonth() + 1)) return false;
+    if (basis.size && !basis.has(p.basisOfRecord)) return false;
+    return true;
+  };
   const matchSight = (st) => {
+    if (transects.size && !transects.has(st.survey.transect.code)) return false;
+    if (habitats.size && !habitats.has(st.habitat)) return false;
+    if (st.individuals < minSize) return false;
+    if (statuses.size && !statuses.has(speciesIndex.get(st.survey.speciesId)?.status)) return false;
     if (speciesId) return st.survey.speciesId === speciesId;
     if (!q) return true;
     const sp = speciesIndex.get(st.survey.speciesId);
@@ -114,7 +161,7 @@ export default function MapPage() {
         })),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [points.data, groups, year, q, speciesId]
+    [points.data, groups, year, q, speciesId, statuses, months, basis]
   );
 
   const sightGeo = useMemo(
@@ -142,7 +189,7 @@ export default function MapPage() {
         })),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sightings.data, year, q, speciesId, speciesIndex]
+    [sightings.data, year, q, speciesId, speciesIndex, statuses, transects, habitats, minSize]
   );
 
   useEffect(() => {
@@ -151,6 +198,9 @@ export default function MapPage() {
       style: STYLE_URL,
       center: SON_TRA.center,
       zoom: SON_TRA.zoom,
+      minZoom: 11,
+      maxZoom: 18,
+      maxBounds: SON_TRA_BOUNDS,
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -233,7 +283,7 @@ export default function MapPage() {
     mapRef.current.fitBounds(b, { padding: { top: 70, bottom: 50, right: 50, left: wide ? 50 : 30 }, maxZoom: 15, duration: 600 });
   }, [ready, fitTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Vòng đánh dấu quanh điểm đang chọn; lệch panel che mất điểm thì dời bản đồ cho điểm hiện ra.
+  // Vòng đánh dấu quanh điểm đang chọn và di chuyển bản đồ tới điểm đó.
   useEffect(() => {
     if (!ready) return;
     const map = mapRef.current;
@@ -242,11 +292,12 @@ export default function MapPage() {
         ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [Number(selected.lng), Number(selected.lat)] }, properties: {} }] }
         : { type: 'FeatureCollection', features: [] }
     );
-    if (selected && window.matchMedia('(min-width: 30.0625rem)').matches) {
-      // Panel rộng 360px phủ mép trái: điểm nằm dưới panel thì đẩy bản đồ để điểm hiện ra ở giữa phần còn lại.
-      const pt = map.project([Number(selected.lng), Number(selected.lat)]);
-      const width = map.getContainer().clientWidth;
-      if (pt.x < 380) map.panBy([-(360 + (width - 360) / 2 - pt.x), 0], { duration: 350 });
+    if (selected) {
+      // Dời bản đồ tới điểm vừa chọn, đặt ở giữa phần bản đồ còn nhìn thấy (panel che 360px bên phải, hoặc phần dưới trên điện thoại).
+      const el = map.getContainer();
+      const wide = window.matchMedia('(min-width: 30.0625rem)').matches;
+      const offset = wide ? [-180, 0] : [0, -Math.round(el.clientHeight * 0.31)];
+      map.easeTo({ center: [Number(selected.lng), Number(selected.lat)], zoom: Math.max(map.getZoom(), 14), offset, duration: 600 });
     }
   }, [ready, selected]);
 
@@ -295,8 +346,53 @@ export default function MapPage() {
     return [...set].sort();
   }, [points.data, sightings.data]);
 
+  const statusOptions = useMemo(() => {
+    const c = {};
+    for (const p of points.data ?? []) c[p.species.status] = (c[p.species.status] ?? 0) + 1;
+    return IUCN.filter((i) => c[i.value]).map((i) => ({ value: i.value, label: IUCN_SHORT[i.value] ?? i.label, title: i.value === 'HERITAGE' ? undefined : i.value, count: c[i.value] }));
+  }, [points.data]);
+  const monthOptions = useMemo(() => {
+    const c = Array(13).fill(0);
+    for (const p of points.data ?? []) c[new Date(p.observedAt).getUTCMonth() + 1] += 1;
+    return Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Th${i + 1}`, title: `Tháng ${i + 1}`, count: c[i + 1] }));
+  }, [points.data]);
+  const basisOptions = useMemo(() => {
+    const c = {};
+    for (const p of points.data ?? []) c[p.basisOfRecord] = (c[p.basisOfRecord] ?? 0) + 1;
+    return Object.keys(BASIS).filter((k) => c[k]).map((k) => ({ value: k, label: BASIS[k], count: c[k] }));
+  }, [points.data]);
+  const transectOptions = useMemo(() => {
+    const c = {};
+    for (const st of sightings.data ?? []) c[st.survey.transect.code] = (c[st.survey.transect.code] ?? 0) + 1;
+    return Object.keys(c).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((k) => ({ value: k, label: k, count: c[k] }));
+  }, [sightings.data]);
+  const habitatOptions = useMemo(() => {
+    const c = {};
+    for (const st of sightings.data ?? []) if (st.habitat) c[st.habitat] = (c[st.habitat] ?? 0) + 1;
+    return Object.keys(HABITATS).filter((k) => c[k]).map((k) => ({ value: k, label: HABITATS[k], count: c[k] }));
+  }, [sightings.data]);
+  const maxSize = useMemo(() => Math.max(1, ...(sightings.data ?? []).map((st) => st.individuals)), [sightings.data]);
+
+  const obsExtra = (months.size ? 1 : 0) + (basis.size ? 1 : 0);
+  const sightExtra = (transects.size ? 1 : 0) + (habitats.size ? 1 : 0) + (minSize > 1 ? 1 : 0);
+  const resetAll = () => {
+    setQuery('');
+    setSpeciesId('');
+    setYear('');
+    setDatasetId('');
+    setGroups(new Set(GROUPS.map((g) => g.value)));
+    setShowObs(true);
+    setShowTransect(true);
+    setStatuses(new Set());
+    setMonths(new Set());
+    setBasis(new Set());
+    setTransects(new Set());
+    setHabitats(new Set());
+    setMinSize(1);
+  };
+
   // Số bộ lọc đang bật: hiện trên nút mở lại để người dùng không quên khi đã thu gọn.
-  const filterCount = (q || speciesId ? 1 : 0) + (year ? 1 : 0) + (datasetId ? 1 : 0) + (groups.size < GROUPS.length ? 1 : 0) + (!showObs || !showTransect ? 1 : 0);
+  const filterCount = (q || speciesId ? 1 : 0) + (year ? 1 : 0) + (datasetId ? 1 : 0) + (groups.size < GROUPS.length ? 1 : 0) + (!showObs || !showTransect ? 1 : 0) + (statuses.size ? 1 : 0) + obsExtra + sightExtra;
 
   const shown = (showObs ? obsGeo.features.length : 0) + (showTransect ? sightGeo.features.length : 0);
 
@@ -310,6 +406,12 @@ export default function MapPage() {
               <Icon name="chevronLeft" size={16} />
             </button>
           </div>
+          {filterCount > 0 && (
+            <button type="button" className="map-filters__reset" onClick={resetAll}>
+              <Icon name="close" size={14} />
+              Xoá {filterCount} bộ lọc đang bật
+            </button>
+          )}
 
           <div className="field map-search">
             <label className="field__label" htmlFor="map-q">
@@ -421,6 +523,10 @@ export default function MapPage() {
             </div>
           </div>
 
+          {statusOptions.length > 0 && (
+            <ChipSet id="map-iucn-label" label="Hạng bảo tồn (IUCN)" options={statusOptions} selected={statuses} onToggle={(v) => setStatuses((x) => toggled(x, v))} hint="Chỉ hiện các hạng đang có dữ liệu. Áp dụng cho cả quan sát và đàn voọc." />
+          )}
+
           <div className="field">
             <span className="field__label" id="map-year-label">
               Năm
@@ -433,6 +539,38 @@ export default function MapPage() {
               ))}
             </div>
           </div>
+
+          <details className="map-more">
+            <summary>
+              Lọc quan sát{obsExtra > 0 && <span className="map-more__n num">{obsExtra}</span>}
+            </summary>
+            <div className="map-more__body">
+              <ChipSet id="map-month-label" label="Tháng ghi nhận" options={monthOptions} selected={months} onToggle={(v) => setMonths((x) => toggled(x, v))} hint="Gộp mọi năm. Tháng không có dữ liệu bị mờ." />
+              <ChipSet id="map-basis-label" label="Loại bản ghi" options={basisOptions} selected={basis} onToggle={(v) => setBasis((x) => toggled(x, v))} />
+            </div>
+          </details>
+
+          <details className="map-more">
+            <summary>
+              Lọc đàn voọc trên tuyến{sightExtra > 0 && <span className="map-more__n num">{sightExtra}</span>}
+            </summary>
+            <div className="map-more__body">
+              <ChipSet id="map-transect-label" label="Tuyến khảo sát" options={transectOptions} selected={transects} onToggle={(v) => setTransects((x) => toggled(x, v))} />
+              <ChipSet id="map-habitat-label" label="Sinh cảnh" options={habitatOptions} selected={habitats} onToggle={(v) => setHabitats((x) => toggled(x, v))} />
+              {maxSize > 1 && (
+                <div className="field">
+                  <label className="field__label" htmlFor="map-size">
+                    Cỡ đàn tối thiểu: <span className="num">{minSize}</span> cá thể
+                  </label>
+                  <input id="map-size" className="map-range" type="range" min="1" max={maxSize} value={minSize} aria-valuetext={`${minSize} cá thể trở lên`} onChange={(e) => setMinSize(Number(e.target.value))} />
+                  <div className="map-range__ends num faint" aria-hidden="true">
+                    <span>1</span>
+                    <span>{maxSize}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </details>
 
           <div className="map-filters__row">
             {user && (

@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Field } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
-import { CONTOURS } from '../components/loginContours.js';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -35,18 +34,7 @@ export default function LoginPage() {
   return (
     <div className="login">
       <aside className="login__aside">
-        <svg className="login__contours" viewBox="0 0 660 600" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-          <g>
-            {CONTOURS.map((d, i) => (
-              <path key={i} d={d} pathLength="1" style={{ '--i': i }} />
-            ))}
-          </g>
-        </svg>
-
         <div className="login__brand rise" style={{ '--d': 0 }}>
-          <span className="login__mark" aria-hidden="true">
-            <Icon name="leaf" size={20} />
-          </span>
           <div>
             <strong>Sơn Trà</strong>
             <span>Phần mềm quản lý trực tuyến</span>
@@ -58,18 +46,18 @@ export default function LoginPage() {
             Quản lý đa dạng sinh học Sơn Trà
           </h1>
           <p className="rise" style={{ '--d': 2 }}>
-            Danh mục loài, các lần ghi nhận ngoài thực địa, kết quả đi tuyến và các bộ dữ liệu nghiên cứu ở cùng một nơi, để kiểm lâm và nhà khoa học cùng làm việc trên một nguồn số liệu.
+            Danh mục loài, ghi nhận thực địa, kết quả khảo sát tuyến và các bộ dữ liệu của bán đảo Sơn Trà. Kiểm lâm và nhà nghiên cứu dùng chung một nguồn số liệu.
           </p>
         </div>
 
         <div className="login__facts rise" style={{ '--d': 3 }}>
           <div>
             <strong>Chuẩn Darwin Core</strong>
-            <span>Cơ sở dữ liệu số hóa theo chuẩn phân loại học</span>
+            <span>Dữ liệu ghi nhận theo chuẩn phân loại học</span>
           </div>
           <div>
             <strong>Bản đồ nội bộ</strong>
-            <span>Không phụ thuộc dịch vụ bản đồ bên ngoài</span>
+            <span>Bản đồ nền chạy trên máy chủ riêng</span>
           </div>
         </div>
       </aside>

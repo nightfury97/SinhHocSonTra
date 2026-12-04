@@ -68,9 +68,8 @@ export default function ChatWidget() {
   return (
     <>
       {!open && (
-        <button ref={launcherRef} type="button" className="chat-launcher" onClick={() => setOpen(true)} aria-label="Mở trợ lý tra cứu" aria-haspopup="dialog">
+        <button ref={launcherRef} type="button" className="chat-launcher" onClick={() => setOpen(true)} aria-label="Mở trợ lý tra cứu" title="Trợ lý tra cứu" aria-haspopup="dialog">
           <Icon name="chat" size={20} />
-          <span>Hỏi trợ lý</span>
         </button>
       )}
 
@@ -79,7 +78,7 @@ export default function ChatWidget() {
           <header className="chat__head">
             <div>
               <strong>Trợ lý tra cứu</strong>
-              <div className="cell-sub">Trả lời từ dữ liệu của hệ thống</div>
+              <div className="cell-sub">Trợ lý tự động, có thể sai. Kiểm tra lại số liệu quan trọng.</div>
             </div>
             <button
               type="button"
@@ -97,7 +96,7 @@ export default function ChatWidget() {
           <div className="chat__log" ref={logRef} role="log" aria-live="polite" aria-busy={busy}>
             {messages.length === 0 && (
               <div className="chat__intro">
-                <p>Hỏi về loài, phân loại, hạng IUCN, số liệu thống kê hoặc kết quả khảo sát voọc trên bán đảo Sơn Trà.</p>
+                <p>Tra cứu loài, phân loại, hạng IUCN, thống kê và kết quả khảo sát voọc.</p>
                 <div className="chat__suggest">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} type="button" className="chip" onClick={() => send(s)}>

@@ -16,7 +16,8 @@ Quy tắc:
 - Chỉ kết luận "chưa có" khi kết quả công cụ rỗng (tong_so_loai_khop = 0). Có kết quả thì nêu đúng kết quả đó.
 - Không cung cấp vị trí, toạ độ hay nơi gặp cụ thể của loài. Nếu được hỏi, giải thích rằng thông tin vị trí được bảo mật để bảo vệ loài nguy cấp, và cán bộ có tài khoản có thể xem trong hệ thống.
 - Số liệu khảo sát voọc là số đếm trực tiếp trên tuyến, không phải ước lượng quần thể.
-- Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng. Giữ nguyên tên khoa học. Với danh sách dài, tóm tắt và nói tổng số.
+- Trả lời bằng tiếng Việt, giữ nguyên tên khoa học. Với danh sách dài, nêu tổng số rồi liệt kê vài mục tiêu biểu.
+- Văn phong như cán bộ chuyên môn nhắn lại: câu đầu tiên là đáp án, thêm một hai câu nếu cần. Không mở đầu bằng "Dựa trên...", "Theo kết quả...", "Tuy nhiên", không xin lỗi, không cảm ơn, không đề nghị giúp thêm, không nhận xét về chính câu trả lời, không emoji, không dùng dấu gạch dài (—), không in đậm. Liệt kê thì mỗi mục một dòng, bắt đầu bằng dấu gạch ngang ngắn (-).
 - Chỉ trả lời về đa dạng sinh học Sơn Trà và dữ liệu trong hệ thống. Với chủ đề khác, từ chối lịch sự.`;
 
 const bodySchema = z.object({
@@ -42,6 +43,32 @@ function rateLimit(ip: string) {
 let running = 0;
 const MAX_CONCURRENT = 2;
 
+const upperFirst = (t: string) => t.replace(/^(\s*[-\d.]*\s*)(\p{Ll})/u, (_, pre: string, c: string) => pre + c.toUpperCase());
+
+/**
+ * Model nhỏ hay thêm lời dẫn rập khuôn, xin lỗi, chào mời, và đôi khi bịa tên khoa học dù đã được dặn.
+ * Dọn ở phía server cho ổn định: bỏ lời dẫn/đề nghị thừa, thống nhất định dạng, và bỏ tên khoa học trong
+ * ngoặc nếu không hề có trong kết quả tra cứu (tên đó do model tự nghĩ ra).
+ */
+export function tidyReply(raw: string, knownNames: Set<string>): string {
+  let t = raw.trim();
+  t = t.replace(/\*\*/g, '').replace(/\s[—–]\s/g, ', ');
+  t = t.replace(/^\s*\d+[.)]\s+/gm, '- ');
+  // Tên khoa học trong ngoặc không có trong dữ liệu tra cứu → bỏ.
+  t = t.replace(/\s*\(([A-Z][a-z]+ [a-z]+)\)/g, (m, sci: string) => (knownNames.has(sci) ? m : ''));
+  t = t.replace(/^(Xin lỗi|Rất tiếc)[,.]?\s*/i, '');
+  t = t.replace(/^(Dựa trên|Theo|Căn cứ)\s+(kết quả|dữ liệu|thông tin)[^,:.]*[,:]\s*/i, '');
+  t = t.replace(/^(Trong|Theo) (cơ sở dữ liệu|hệ thống)( của chúng tôi)?,\s*/i, '');
+  t = t.replace(/(^|[.!?]\s+)Tuy nhiên,\s*/g, '$1');
+  // Đã tra ra loài nhưng model vẫn mở đầu bằng câu "chưa có thông tin": câu đó mâu thuẫn, bỏ đi.
+  if (knownNames.size > 0) t = t.replace(/^Cơ sở dữ liệu chưa có thông tin[^.]*\.\s+(?=\S)/i, '');
+  t = t.replace(/(^|[.!?]\s+)Tuy nhiên,\s*/g, '$1');
+  // Câu đề nghị giúp thêm ở cuối.
+  t = t.replace(/(\s|^)(Bạn có (câu hỏi|thắc mắc)|Nếu bạn có (câu hỏi|thắc mắc)|Chúc bạn|Hãy cho tôi biết)[^.?!]*[.?!]?\s*$/i, '');
+  t = t.replace(/([.!?]\s+)(\p{Ll})/gu, (_, p: string, c: string) => p + c.toUpperCase());
+  return upperFirst(t.trim());
+}
+
 interface OllamaMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
@@ -59,9 +86,9 @@ async function ollamaChat(messages: OllamaMessage[]) {
       signal: AbortSignal.timeout(120_000),
     });
   } catch {
-    throw new ApiError(503, 'Trợ lý AI hiện không khả dụng. Vui lòng thử lại sau.');
+    throw new ApiError(503, 'Trợ lý chưa dùng được lúc này. Thử lại sau.');
   }
-  if (!res.ok) throw new ApiError(503, 'Trợ lý AI hiện không khả dụng. Vui lòng thử lại sau.');
+  if (!res.ok) throw new ApiError(503, 'Trợ lý chưa dùng được lúc này. Thử lại sau.');
   return ((await res.json()) as { message: OllamaMessage }).message;
 }
 
@@ -77,13 +104,14 @@ router.post(
     try {
       const messages: OllamaMessage[] = [{ role: 'system', content: SYSTEM_PROMPT }, ...req.body.messages];
       const sources = new Set<string>();
+      const knownNames = new Set<string>(); // tên khoa học có thật trong kết quả tra cứu
 
       // Vòng lặp tool calling: tối đa 4 lượt gọi công cụ.
       for (let step = 0; step < 4; step += 1) {
         const reply = await ollamaChat(messages);
         const calls = reply.tool_calls ?? [];
         if (calls.length === 0) {
-          return res.json({ reply: reply.content.trim() || 'Xin lỗi, tôi chưa có câu trả lời.', tools: [...sources] });
+          return res.json({ reply: tidyReply(reply.content ?? '', knownNames) || 'Chưa có câu trả lời cho câu hỏi này.', tools: [...sources] });
         }
         messages.push({ role: 'assistant', content: reply.content ?? '', tool_calls: calls });
         for (const call of calls) {
@@ -97,10 +125,12 @@ router.post(
           sources.add(call.function.name);
           if (process.env.CHAT_DEBUG) console.log('[chat] tool', call.function.name, JSON.stringify(args));
           const result = await runTool(call.function.name, args).catch(() => ({ loi: 'Tra cứu thất bại' }));
-          messages.push({ role: 'tool', tool_name: call.function.name, content: JSON.stringify(result) });
+          const out = JSON.stringify(result);
+          for (const m of out.matchAll(/"ten_khoa_hoc":"([^"]+)"/g)) knownNames.add(m[1]);
+          messages.push({ role: 'tool', tool_name: call.function.name, content: out });
         }
       }
-      res.json({ reply: 'Câu hỏi này cần tra cứu quá nhiều bước. Bạn thử hỏi cụ thể hơn nhé.', tools: [...sources] });
+      res.json({ reply: 'Câu hỏi cần quá nhiều bước tra cứu. Hãy hỏi cụ thể hơn.', tools: [...sources] });
     } finally {
       running -= 1;
     }

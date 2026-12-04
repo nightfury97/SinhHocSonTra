@@ -37,6 +37,7 @@ export default function SpeciesPage() {
           (s.family ?? '').toLowerCase().includes(needle)
       );
   }, [species.data, q, group, status, curationOnly]);
+  const hasPhotos = useMemo(() => rows.some((s) => s.primaryImage), [rows]);
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
@@ -166,7 +167,7 @@ export default function SpeciesPage() {
                     >
                       <td data-label="Loài">
                         <div className="species-cell">
-                          <SpeciesThumb species={s} />
+                          <SpeciesThumb species={s} reserve={hasPhotos} />
                           <div style={{ minWidth: 0 }}>
                             <div className="cell-title">
                               {s.name === s.scientificName ? <span className="sci">{s.name}</span> : s.name}

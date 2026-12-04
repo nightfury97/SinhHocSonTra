@@ -7,25 +7,25 @@
  */
 :root {
   /* surfaces */
-  --color-paper: oklch(99% 0.003 160);
+  --color-paper: oklch(95% 0.006 160);
   --color-panel: oklch(100% 0 0);
-  --color-sunken: oklch(97.4% 0.005 160);
-  --color-hover: oklch(96.2% 0.008 160);
+  --color-sunken: oklch(96.4% 0.005 160);
+  --color-hover: oklch(94% 0.008 160);
   /* side rail: light, tinted toward the accent hue */
-  --color-rail: oklch(97.2% 0.014 155);
-  --color-rail-2: oklch(93.2% 0.03 155);
+  --color-rail: oklch(95% 0.008 155);
+  --color-rail-2: oklch(90.5% 0.012 155);
   --color-rail-ink: oklch(24% 0.03 165);
   --color-rail-ink-2: oklch(44% 0.025 165);
 
   /* ink */
   --color-ink: oklch(21% 0.015 165);
-  --color-ink-2: oklch(42% 0.012 165);
-  --color-ink-3: oklch(53% 0.01 165);
+  --color-ink-2: oklch(37% 0.012 165);
+  --color-ink-3: oklch(46% 0.01 165);
   --color-ink-on-accent: oklch(98.5% 0.006 155);
 
-  /* rules */
-  --color-rule: oklch(91.5% 0.008 160);
-  --color-rule-strong: oklch(82% 0.01 160);
+  /* rules: --color-rule separates blocks; --color-rule-strong is the border of controls (>= 3:1 on white, WCAG 1.4.11) */
+  --color-rule: oklch(85% 0.008 160);
+  --color-rule-strong: oklch(62% 0.01 160);
 
   /* accent + focus */
   --color-accent: oklch(50% 0.125 155);
@@ -84,6 +84,7 @@
 
   --radius-sm: 4px;
   --radius-md: 6px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
   --shadow-pop: 0 8px 28px oklch(21% 0.015 165 / 0.14), 0 1px 3px oklch(21% 0.015 165 / 0.08);
 
