@@ -7,32 +7,32 @@ import { useApi } from '../api/useApi.js';
 import { DATA_CHANGED } from '../api/client.js';
 import { ROLES } from '../lib/taxa.js';
 
-// Mỗi nhóm là một cụm trên thanh ngang, ngăn cách bằng vạch mảnh.
+// Sidebar chia 3 cụm: theo dõi công khai, dữ liệu nội bộ, quản trị hệ thống.
 const GROUPS = [
   {
     label: 'Theo dõi',
     items: [
-      { to: '/', label: 'Tổng quan', end: true, public: true },
-      { to: '/ban-do', label: 'Bản đồ', public: true },
+      { to: '/', label: 'Tổng quan', icon: 'overview', end: true, public: true },
+      { to: '/ban-do', label: 'Bản đồ', icon: 'map', public: true },
     ],
   },
   {
     label: 'Dữ liệu',
     items: [
-      { to: '/loai', label: 'Danh mục loài', badge: 'curation' },
-      { to: '/quan-sat', label: 'Quan sát', badge: 'pending' },
-      { to: '/khao-sat', label: 'Khảo sát tuyến', badge: 'flagged' },
-      { to: '/bo-du-lieu', label: 'Bộ dữ liệu' },
+      { to: '/loai', label: 'Danh mục loài', icon: 'species', badge: 'curation' },
+      { to: '/quan-sat', label: 'Quan sát', icon: 'observations', badge: 'pending' },
+      { to: '/khao-sat', label: 'Khảo sát tuyến', icon: 'surveys', badge: 'flagged' },
+      { to: '/bo-du-lieu', label: 'Bộ dữ liệu', icon: 'datasets' },
     ],
   },
   {
     label: 'Hệ thống',
     admin: true,
-    items: [{ to: '/nguoi-dung', label: 'Người dùng', admin: true }],
+    items: [{ to: '/nguoi-dung', label: 'Người dùng', icon: 'users', admin: true }],
   },
 ];
 
-/** Menu tài khoản ở góc phải thanh (desktop): thông tin, đổi mật khẩu, đăng xuất. */
+/** Menu tài khoản: thông tin, đổi mật khẩu, đăng xuất. Mở hướng lên trên vì nằm đáy sidebar. */
 function UserMenu({ user, onChangePassword, onLogout }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
@@ -65,7 +65,8 @@ function UserMenu({ user, onChangePassword, onLogout }) {
   return (
     <div className="nav__user" ref={wrap}>
       <button ref={btn} type="button" className="nav__user-btn" aria-expanded={open} aria-controls="user-pop" onClick={() => setOpen((v) => !v)}>
-        <span>{user.name}</span>
+        <span className="nav__avatar" aria-hidden="true">{initials(user.name)}</span>
+        <span className="nav__user-name">{user.name}</span>
         <Icon name="chevronDown" size={14} />
       </button>
       {open && (
@@ -89,6 +90,13 @@ function UserMenu({ user, onChangePassword, onLogout }) {
     </div>
   );
 }
+
+const initials = (name) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
 
 export default function Shell() {
   const { user, logout, can } = useAuth();
@@ -124,72 +132,86 @@ export default function Shell() {
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => (user ? !n.admin || can.admin : n.public)) })).filter((g) => g.items.length > 0 && (user ? !g.admin || can.admin : true));
 
   return (
-    <div className="shell">
-      <header className="nav" data-open={open}>
-        <div className="nav__bar">
-          <Link to="/" className="nav__brand">
-            <strong>Sơn Trà</strong>
-            <span>Quản lý đa dạng sinh học</span>
-          </Link>
-
-          <button type="button" className="nav__toggle" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen((v) => !v)}>
-            <Icon name={open ? 'close' : 'menu'} />
-          </button>
-
-          <nav className="nav__links" id="nav-links" aria-label="Điều hướng chính">
-            {groups.map((g) => (
-              <div key={g.label} className="nav__group" role="group" aria-label={g.label}>
-                <span className="nav__label">{g.label}</span>
-                {g.items.map((n) => (
-                  <NavLink key={n.to} to={n.to} end={n.end} className="nav__link">
-                    {n.label}
-                    {n.badge && counts[n.badge] > 0 && (
-                      <span className="nav__count" title="Số mục cần xử lý">
-                        {counts[n.badge]}
-                      </span>
-                    )}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
-
-            <div className="nav__sheet-user">
-              {user ? (
-                <>
-                  <div className="nav__who">
-                    <strong>{user.name}</strong>
-                    <span>
-                      {ROLES[user.role]} · {user.email}
-                    </span>
-                  </div>
-                  <button type="button" className="btn" onClick={() => setChangingPw(true)}>
-                    <Icon name="key" size={16} />
-                    Đổi mật khẩu
-                  </button>
-                  <button type="button" className="btn" onClick={logout}>
-                    <Icon name="logout" size={16} />
-                    Đăng xuất
-                  </button>
-                </>
-              ) : (
-                <Link to={loginTo} className="btn btn--primary">
-                  Đăng nhập
-                </Link>
-              )}
-            </div>
-          </nav>
-
-          <div className="nav__end">
-            {user ? (
-              <UserMenu user={user} onChangePassword={() => setChangingPw(true)} onLogout={logout} />
-            ) : (
-              <Link to={loginTo} className="btn btn--sm">
-                Đăng nhập
-              </Link>
-            )}
-          </div>
+    <div className="shell" data-open={open}>
+      {/* Thanh trên cùng cho màn hình hẹp: nút mở sidebar + nhãn ứng dụng */}
+      <header className="topbar">
+        <button type="button" className="topbar__toggle" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="sidebar-nav" onClick={() => setOpen((v) => !v)}>
+          <Icon name={open ? 'close' : 'menu'} />
+        </button>
+        <Link to="/" className="topbar__brand">
+          <strong>Sơn Trà</strong>
+          <span>Đa dạng sinh học</span>
+        </Link>
+        <div className="topbar__end">
+          {user ? (
+            <button type="button" className="btn btn--sm" onClick={() => setChangingPw(true)} aria-label="Đổi mật khẩu">
+              <Icon name="key" size={14} />
+            </button>
+          ) : (
+            <Link to={loginTo} className="btn btn--sm btn--primary">
+              Đăng nhập
+            </Link>
+          )}
         </div>
       </header>
+
+      <aside className="sidebar" id="sidebar-nav" aria-label="Điều hướng chính">
+        <Link to="/" className="sidebar__brand" onClick={() => setOpen(false)}>
+          <span className="sidebar__mark" aria-hidden="true">
+            <Icon name="leaf" size={18} />
+          </span>
+          <span className="sidebar__brand-text">
+            <strong>Sơn Trà</strong>
+            <span>Quản lý đa dạng sinh học</span>
+          </span>
+        </Link>
+
+        <nav className="sidebar__nav">
+          {groups.map((g) => (
+            <div key={g.label} className="sidebar__group" role="group" aria-label={g.label}>
+              <span className="sidebar__label">{g.label}</span>
+              {g.items.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.end} className="sidebar__link">
+                  <Icon name={n.icon} size={17} />
+                  <span className="sidebar__link-text">{n.label}</span>
+                  {n.badge && counts[n.badge] > 0 && (
+                    <span className="sidebar__count" title="Số mục cần xử lý">
+                      {counts[n.badge]}
+                    </span>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar__foot">
+          {user ? (
+            <>
+              <div className="sidebar__who">
+                <span className="nav__avatar" aria-hidden="true">{initials(user.name)}</span>
+                <span className="sidebar__who-text">
+                  <strong>{user.name}</strong>
+                  <span>{ROLES[user.role]}</span>
+                </span>
+                <button type="button" className="icon-btn sidebar__logout" onClick={logout} aria-label="Đăng xuất" title="Đăng xuất">
+                  <Icon name="logout" size={16} />
+                </button>
+              </div>
+              {/* Desktop: menu đầy đủ (đổi mật khẩu, đăng xuất) mở từ khối tài khoản */}
+              <div className="sidebar__user-desktop">
+                <UserMenu user={user} onChangePassword={() => setChangingPw(true)} onLogout={logout} />
+              </div>
+            </>
+          ) : (
+            <Link to={loginTo} className="btn btn--primary sidebar__login" onClick={() => setOpen(false)}>
+              <Icon name="logout" size={16} />
+              Đăng nhập
+            </Link>
+          )}
+        </div>
+      </aside>
+
       {open && <button type="button" className="scrim" aria-label="Đóng menu" onClick={() => setOpen(false)} />}
 
       <main className="main">

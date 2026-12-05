@@ -1,55 +1,61 @@
-/* Hallmark · genre: modern-minimal · macrostructure: App Shell (operational console, not a catalog landing macro)
- * theme: custom (vibe: "field station ledger, forest-green signal, plain and dense")
- * paper oklch(99% 0.003 160) · accent oklch(48% 0.12 155) chromatic-green · display+body Be Vietnam Pro · data IBM Plex Mono
- * axes: paper-band=light · display-style=grotesk-sans · accent-hue=chromatic-other (green)
- * enrichment: none · nav: N3 side-rail · footer: none (app shell)
+/* Sơn Trà · design language 2.0 — "rừng già Sơn Trà sau mưa"
+ * Console hiện đại: sidebar rừng sâu tối + nội dung giấy sáng ấm,
+ * điểm nhấn xanh ngọc đậm, bo góc mềm, bóng phân tầng nhẹ.
+ * paper oklch(98.2% 0.005 130) · accent oklch(47% 0.135 158) · display+body Be Vietnam Pro · data IBM Plex Mono
  * data palette: dataviz reference slots blue/aqua/yellow/magenta/green (validated all-pairs: NV ΔE 15.6, CVD ΔE 6.1 → secondary encoding required)
  */
 :root {
   /* surfaces */
-  --color-paper: oklch(95% 0.006 160);
+  --color-paper: oklch(98.2% 0.005 130);
   --color-panel: oklch(100% 0 0);
-  --color-sunken: oklch(96.4% 0.005 160);
-  --color-hover: oklch(94% 0.008 160);
-  /* side rail: light, tinted toward the accent hue */
-  --color-rail: oklch(95% 0.008 155);
-  --color-rail-2: oklch(90.5% 0.012 155);
-  --color-rail-ink: oklch(24% 0.03 165);
-  --color-rail-ink-2: oklch(44% 0.025 165);
+  --color-sunken: oklch(96.6% 0.008 140);
+  --color-hover: oklch(94.6% 0.012 145);
+  --color-active: oklch(92.5% 0.018 148);
+
+  /* sidebar rừng sâu: nền tối xanh, chữ sáng */
+  --color-rail: oklch(30% 0.055 162);
+  --color-rail-2: oklch(25.5% 0.05 162);
+  --color-rail-ink: oklch(96% 0.012 150);
+  --color-rail-ink-2: oklch(82% 0.025 152);
+  --color-rail-ink-3: oklch(68% 0.03 155);
+  --color-rail-hover: oklch(36% 0.06 160);
+  --color-rail-active: oklch(43% 0.075 158);
+  --color-rail-on: oklch(97% 0.03 145);
 
   /* ink */
-  --color-ink: oklch(21% 0.015 165);
-  --color-ink-2: oklch(37% 0.012 165);
-  --color-ink-3: oklch(46% 0.01 165);
-  --color-ink-on-accent: oklch(98.5% 0.006 155);
+  --color-ink: oklch(23% 0.02 160);
+  --color-ink-2: oklch(38% 0.018 160);
+  --color-ink-3: oklch(50% 0.014 158);
+  --color-ink-on-accent: oklch(98.5% 0.01 150);
 
   /* rules: --color-rule separates blocks; --color-rule-strong is the border of controls (>= 3:1 on white, WCAG 1.4.11) */
-  --color-rule: oklch(85% 0.008 160);
-  --color-rule-strong: oklch(62% 0.01 160);
+  --color-rule: oklch(91.5% 0.008 145);
+  --color-rule-strong: oklch(63% 0.012 150);
 
   /* accent + focus */
-  --color-accent: oklch(50% 0.125 155);
-  --color-accent-hover: oklch(44% 0.12 155);
-  --color-accent-soft: oklch(95.5% 0.035 155);
-  --color-focus: oklch(55% 0.15 245);
+  --color-accent: oklch(47% 0.135 158);
+  --color-accent-hover: oklch(41% 0.125 158);
+  --color-accent-soft: oklch(95.2% 0.032 155);
+  --color-accent-softer: oklch(97.2% 0.018 155);
+  --color-focus: oklch(56% 0.15 250);
 
   /* feedback (icon + label always accompany) */
   --color-danger: oklch(50% 0.17 27);
   --color-danger-soft: oklch(95% 0.025 27);
-  --color-warn: oklch(52% 0.11 70);
+  --color-warn: oklch(50% 0.11 70);
   --color-warn-soft: oklch(95.5% 0.04 85);
-  --color-ok: oklch(48% 0.12 155);
-  --color-ok-soft: oklch(95% 0.03 155);
+  --color-ok: oklch(47% 0.12 155);
+  --color-ok-soft: oklch(94.6% 0.03 155);
 
   /* IUCN categories — badge background tints; label text always in ink */
-  --iucn-cr: oklch(90% 0.05 27);
-  --iucn-en: oklch(91% 0.055 50);
-  --iucn-vu: oklch(93% 0.06 90);
-  --iucn-nt: oklch(93% 0.045 125);
-  --iucn-lc: oklch(93% 0.035 155);
-  --iucn-dd: oklch(92% 0.004 160);
-  --iucn-ne: oklch(96% 0.003 160);
-  --iucn-heritage: oklch(92% 0.035 250);
+  --iucn-cr: oklch(89% 0.055 27);
+  --iucn-en: oklch(90.5% 0.055 50);
+  --iucn-vu: oklch(92.5% 0.06 90);
+  --iucn-nt: oklch(92.5% 0.045 125);
+  --iucn-lc: oklch(92.5% 0.035 155);
+  --iucn-dd: oklch(91.5% 0.006 150);
+  --iucn-ne: oklch(96% 0.003 150);
+  --iucn-heritage: oklch(91.5% 0.035 250);
 
   /* data series (dataviz reference slots, converted to OKLCH) */
   --series-bird: oklch(57.5% 0.163 256);
@@ -59,7 +65,7 @@
   --series-plant: oklch(52.9% 0.18 142);
   --series-a: oklch(57.5% 0.163 256);
   --series-b: oklch(67.1% 0.175 41);
-  --series-neutral: oklch(62% 0.02 160);
+  --series-neutral: oklch(62% 0.02 155);
 
   /* type */
   --font-ui: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -82,11 +88,13 @@
   --space-xl: 32px;
   --space-2xl: 48px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-pop: 0 8px 28px oklch(21% 0.015 165 / 0.14), 0 1px 3px oklch(21% 0.015 165 / 0.08);
+  --shadow-card: 0 1px 2px oklch(25% 0.03 160 / 0.05), 0 2px 8px oklch(25% 0.03 160 / 0.04);
+  --shadow-lift: 0 2px 6px oklch(25% 0.03 160 / 0.07), 0 8px 24px oklch(25% 0.03 160 / 0.09);
+  --shadow-pop: 0 12px 36px oklch(22% 0.04 160 / 0.18), 0 2px 8px oklch(22% 0.04 160 / 0.08);
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -96,5 +104,8 @@
   --dur-short: 220ms;
   --dur-long: 360ms;
 
-  --rail-w: 232px;
+  /* layout */
+  --sidebar-w: 248px;
+  --topbar-h: 56px;
+  --content-max: 1400px;
 }
