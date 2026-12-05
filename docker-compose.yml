@@ -3,7 +3,7 @@ services:
     build:
       context: ./BackEnd
     env_file:
-      - ./BackEnd/.env.docker
+      - .env
     environment:
       - UPLOAD_DIR=/app/uploads
     # Ảnh loài tải lên nằm ngoài container để không mất khi build lại image. Nhớ sao lưu thư mục này.
