@@ -1,0 +1,565 @@
+/* "Sổ thực địa" — lớp giao diện phủ lên app.css.
+ * Giấy kẻ ô, mực xanh đen, bút dạ quang, tem IUCN đóng dấu, băng keo dán ảnh, bìa vải xanh có đường chỉ khâu.
+ * Gỡ file này (và import trong main.jsx) là quay về giao diện trước. Chỉ đổi lớp trình bày, không đổi JSX. */
+
+:root {
+  /* giấy */
+  --color-paper: oklch(96.5% 0.028 92);
+  --color-panel: oklch(98.8% 0.014 92);
+  --color-sunken: oklch(94% 0.03 90);
+  --color-hover: oklch(92% 0.05 96);
+  --color-active: oklch(89% 0.07 96);
+
+  /* mực xanh đen */
+  --color-ink: oklch(24% 0.05 262);
+  --color-ink-2: oklch(37% 0.045 262);
+  --color-ink-3: oklch(47% 0.04 262);
+  --color-rule: oklch(82% 0.035 85);
+  --color-rule-strong: oklch(48% 0.05 262);
+
+  /* bút dạ, dấu đỏ, băng keo */
+  --color-hl: oklch(90% 0.15 98);
+  --color-stamp: oklch(46% 0.19 28);
+  --color-tape: oklch(86% 0.09 88 / 0.78);
+  --color-pencil: oklch(72% 0.05 215 / 0.3);
+
+  --font-display: 'Playpen Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+
+  /* bóng cứng như giấy chồng giấy */
+  --shadow-card: 2px 3px 0 oklch(24% 0.05 262 / 0.14);
+  --shadow-lift: 3px 4px 0 oklch(24% 0.05 262 / 0.2);
+  --shadow-pop: 6px 8px 0 oklch(24% 0.05 262 / 0.22);
+}
+
+::selection {
+  background: var(--color-hl);
+  color: var(--color-ink);
+}
+
+/* ═════════════ Giấy kẻ ô + lề đỏ ═════════════ */
+body {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-pencil) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-pencil) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.main {
+  position: relative;
+  isolation: isolate;
+}
+.main::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 12px;
+  width: 1.5px;
+  background: oklch(66% 0.14 25 / 0.5);
+}
+.main:has(.page--flush)::before {
+  display: none;
+}
+@media (min-width: 60rem) {
+  .main::before {
+    left: 20px;
+  }
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Tiêu đề trang: ghi chú đỏ phía trên + vệt bút dạ dưới chữ */
+.page-head__text::before {
+  content: 'Sổ thực địa · Sơn Trà';
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--color-stamp);
+  transform: rotate(-1.5deg);
+  transform-origin: left center;
+}
+.page-head h1 {
+  width: fit-content;
+  margin-left: -4px;
+  padding-inline: 4px;
+  background: linear-gradient(transparent 58%, var(--color-hl) 58% 90%, transparent 90%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ═════════════ Bìa sổ: sidebar vải xanh + chỉ khâu ═════════════ */
+.sidebar,
+.login__aside {
+  background-image:
+    repeating-linear-gradient(0deg, oklch(100% 0 0 / 0.028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, oklch(0% 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--color-rail) 0%, var(--color-rail-2) 100%);
+}
+.sidebar::after,
+.login__aside::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1.5px dashed oklch(78% 0.07 150 / 0.4);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.sidebar__mark {
+  border-radius: 50%;
+  border: 2px dashed oklch(96% 0.03 100 / 0.8);
+  box-shadow: none;
+  transform: rotate(-6deg);
+}
+.sidebar__brand-text strong,
+.topbar__brand strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Nhãn cụm: viết tay, gạch chân đứt */
+.sidebar__label {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  padding-bottom: var(--space-3xs);
+  margin-bottom: var(--space-3xs);
+  border-bottom: 1px dashed oklch(70% 0.04 155 / 0.45);
+}
+
+/* Mục đang chọn: tab trang giấy nhô sang nội dung */
+.sidebar__link {
+  border-radius: var(--radius-md);
+}
+.sidebar__link[aria-current='page'] {
+  margin-right: calc(var(--space-sm) * -1);
+  padding-right: var(--space-sm);
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: inset 3px 0 0 var(--color-stamp);
+}
+.sidebar__link[aria-current='page'] svg {
+  color: var(--color-stamp);
+}
+.sidebar__count,
+.sidebar__link[aria-current='page'] .sidebar__count {
+  min-width: 22px;
+  border-radius: 50%;
+  background: var(--color-stamp);
+  color: oklch(98% 0.01 90);
+  transform: rotate(-6deg);
+}
+
+/* ═════════════ Tờ giấy: panel, thẻ số liệu ═════════════ */
+.panel {
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 72%, transparent);
+  border-radius: var(--radius-lg);
+}
+.panel__head {
+  border-bottom: 1px dashed var(--color-rule-strong);
+}
+.panel__head h2,
+.panel__head h3 {
+  font-size: var(--text-md);
+}
+
+.stat {
+  overflow: visible;
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 72%, transparent);
+  border-radius: 4px;
+}
+.stat:nth-child(odd) {
+  transform: rotate(-0.6deg);
+}
+.stat:nth-child(even) {
+  transform: rotate(0.5deg);
+}
+/* băng keo dán thẻ */
+.stat::before {
+  inset: auto;
+  top: -10px;
+  left: 50%;
+  width: 62px;
+  height: 20px;
+  margin-left: -31px;
+  background: var(--color-tape);
+  opacity: 1;
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 2px oklch(24% 0.05 262 / 0.12);
+}
+.stat:nth-child(even)::before {
+  transform: rotate(2.5deg);
+}
+.stat__label {
+  padding-top: var(--space-2xs);
+}
+.stat__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  width: fit-content;
+  padding-bottom: 4px;
+  background: linear-gradient(transparent 62%, color-mix(in oklch, var(--color-hl) 80%, transparent) 62% 88%, transparent 88%);
+}
+
+/* ═════════════ Tem IUCN đóng dấu ═════════════ */
+.badge {
+  padding: 0 var(--space-xs);
+  border-radius: 4px;
+  box-shadow: none;
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 55%, transparent);
+}
+.badge--ok {
+  border-color: color-mix(in oklch, var(--color-ok) 70%, transparent);
+}
+.badge--warn {
+  border-color: color-mix(in oklch, var(--color-warn) 70%, transparent);
+}
+.badge--danger {
+  border-color: color-mix(in oklch, var(--color-danger) 70%, transparent);
+}
+
+.badge[data-iucn] {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  box-shadow: none;
+  padding: 0 6px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  transform: rotate(-2deg);
+}
+.badge[data-iucn='CR'] {
+  color: oklch(44% 0.2 27);
+}
+.badge[data-iucn='EN'] {
+  color: oklch(46% 0.16 45);
+}
+.badge[data-iucn='VU'] {
+  color: oklch(45% 0.11 78);
+}
+.badge[data-iucn='NT'] {
+  color: oklch(41% 0.1 125);
+}
+.badge[data-iucn='LC'] {
+  color: oklch(39% 0.1 155);
+}
+.badge[data-iucn='DD'],
+.badge[data-iucn='EX'],
+.badge[data-iucn='EW'] {
+  color: oklch(40% 0.03 262);
+}
+.badge[data-iucn='NE'] {
+  color: var(--color-ink-3);
+  border-style: dashed;
+  box-shadow: none;
+}
+.badge[data-iucn='HERITAGE'] {
+  color: oklch(40% 0.13 255);
+}
+
+/* ═════════════ Nút: nhãn dán có bóng cứng ═════════════ */
+.btn {
+  border: 1.5px solid var(--color-ink);
+  border-radius: 6px;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+.btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-ink);
+  color: var(--color-ink-on-accent);
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+.btn--primary:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-ink);
+}
+.btn--danger {
+  border-color: var(--color-danger);
+  box-shadow: 2px 2px 0 var(--color-danger);
+}
+.btn--ghost,
+.btn--ghost:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+.btn:disabled,
+.btn[disabled] {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(.btn--ghost):not(:disabled):hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--color-ink);
+  }
+  .btn--danger:not(:disabled):hover {
+    box-shadow: 3px 3px 0 var(--color-danger);
+  }
+  .btn:not(.btn--ghost):not(:disabled):active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--color-ink);
+  }
+}
+
+/* ═════════════ Ô nhập ═════════════ */
+.input,
+.select,
+.textarea {
+  border: 1.5px solid var(--color-rule-strong);
+  border-radius: 4px;
+  background: var(--color-panel);
+}
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  border-color: var(--color-ink);
+  box-shadow: 3px 3px 0 color-mix(in oklch, var(--color-accent) 40%, transparent);
+}
+
+/* ═════════════ Tab: ngăn chỉ mục ═════════════ */
+.tabs {
+  display: flex;
+  width: 100%;
+  gap: var(--space-2xs);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--color-ink);
+  border-radius: 0;
+}
+.tab {
+  margin-bottom: -1.5px;
+  padding: var(--space-xs) var(--space-md);
+  border: 1.5px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+.tab:hover {
+  background: var(--color-hover);
+}
+.tab[aria-selected='true'] {
+  background: var(--color-panel);
+  border-color: var(--color-ink);
+  box-shadow: none;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.tab[aria-selected='true']::after {
+  content: '';
+  display: block;
+  height: 2px;
+  margin-top: 2px;
+  background: var(--color-stamp);
+  border-radius: 2px;
+}
+
+.chip {
+  border-width: 1.5px;
+  border-radius: 4px;
+}
+.chip--choice[aria-checked='true'] {
+  box-shadow: 2px 2px 0 var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+/* ═════════════ Bảng kẻ dòng, đánh dấu bằng bút dạ ═════════════ */
+.table th {
+  background: transparent;
+  color: var(--color-ink-2);
+  border-bottom: 2px solid var(--color-ink);
+}
+.table td {
+  border-bottom: 1px dashed var(--color-rule-strong);
+}
+.table tbody tr[data-clickable='true']:hover td {
+  background: color-mix(in oklch, var(--color-hl) 45%, transparent);
+}
+.table tbody tr[aria-selected='true'] td {
+  background: color-mix(in oklch, var(--color-hl) 70%, transparent);
+}
+
+/* ═════════════ Giấy nhớ ═════════════ */
+.notice {
+  border: 1px solid color-mix(in oklch, var(--color-ink) 30%, transparent);
+  border-radius: 2px;
+  box-shadow: var(--shadow-card);
+}
+.notice--warn {
+  background: oklch(94.5% 0.1 98);
+  border-color: color-mix(in oklch, var(--color-warn) 45%, transparent);
+}
+.notice--danger {
+  background: oklch(93.5% 0.05 20);
+}
+.notice--ok {
+  background: oklch(94% 0.06 150);
+}
+
+.empty {
+  margin: var(--space-md);
+  border: 2px dashed var(--color-rule-strong);
+  border-radius: var(--radius-lg);
+}
+.empty strong {
+  font-family: var(--font-display);
+}
+
+/* ═════════════ Ngăn kéo: trang sổ có lỗ gáy ═════════════ */
+.drawer {
+  padding-left: 22px;
+  border-left: 1.5px solid var(--color-ink);
+}
+.drawer::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22px;
+  background:
+    radial-gradient(circle at 11px 16px, oklch(70% 0.04 90) 0 5px, transparent 5.5px) 0 0 / 22px 34px repeat-y,
+    var(--color-sunken);
+  border-right: 1px dashed var(--color-rule-strong);
+}
+.drawer__head {
+  background: transparent;
+  border-bottom: 1px dashed var(--color-rule-strong);
+}
+
+/* ═════════════ Ảnh dán bằng băng keo ═════════════ */
+.gallery__stage {
+  background: var(--color-sunken);
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 60%, transparent);
+  border-radius: 4px;
+}
+.gallery__stage img {
+  padding: 8px 8px 22px;
+  background: oklch(99.5% 0.004 90);
+  border-radius: 2px;
+  box-shadow: var(--shadow-lift);
+  transform: rotate(-1deg);
+}
+.gallery__stage::before,
+.gallery__stage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  width: 78px;
+  height: 22px;
+  background: var(--color-tape);
+}
+.gallery__stage::before {
+  left: -22px;
+  transform: rotate(-38deg);
+}
+.gallery__stage::after {
+  right: -22px;
+  transform: rotate(38deg);
+}
+.thumb {
+  border: 2px solid oklch(99.5% 0.004 90);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--color-rule-strong), 1px 2px 3px oklch(24% 0.05 262 / 0.2);
+}
+.gallery__pick {
+  border-radius: 3px;
+}
+.gallery__pick[aria-current='true'] {
+  border-color: var(--color-stamp);
+}
+
+/* ═════════════ Biểu đồ vẽ tay: nét viền + gạch chéo ═════════════ */
+.charts-title {
+  font-family: var(--font-display);
+}
+.cc__grid {
+  background: repeating-linear-gradient(90deg, var(--color-rule-strong) 0 4px, transparent 4px 9px);
+  opacity: 0.45;
+}
+.cc__seg,
+.cc__bar,
+.hbar__fill {
+  background-image: repeating-linear-gradient(45deg, transparent 0 4px, oklch(0% 0 0 / 0.14) 4px 5.5px) !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--color-ink) 70%, transparent);
+}
+.cc__seg:last-child,
+.cc__bar {
+  border-radius: 2px 2px 0 0;
+}
+.hbar__fill {
+  border-radius: 0 3px 3px 0;
+}
+.hbar__track {
+  height: 12px;
+  background: var(--color-panel);
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 45%, transparent);
+  border-radius: 3px;
+}
+.legend i {
+  border: 1.5px solid color-mix(in oklch, var(--color-ink) 65%, transparent);
+  border-radius: 2px;
+}
+.cc__tip {
+  background: var(--color-hl);
+  color: var(--color-ink);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 2px;
+  box-shadow: var(--shadow-lift);
+}
+
+/* ═════════════ Bản đồ, menu, trợ lý ═════════════ */
+.map-status,
+.map-reopen,
+.nav__pop {
+  border: 1.5px solid var(--color-ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+.map-panel {
+  border-top: 1.5px solid var(--color-ink);
+}
+.chat {
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-lg);
+}
+.chat-launcher {
+  border: 2px solid var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+/* ═════════════ Đăng nhập: bìa sổ + nhãn dán ═════════════ */
+.login__aside::after {
+  inset: 12px;
+}
+.login__hero h1 {
+  width: fit-content;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  border-radius: 3px;
+  box-shadow: 4px 5px 0 oklch(0% 0 0 / 0.35);
+  transform: rotate(-1.2deg);
+}
+.login__main {
+  background-image: linear-gradient(90deg, transparent 0 27px, oklch(66% 0.14 25 / 0.5) 27px 28.5px, transparent 28.5px);
+  background-color: var(--color-panel);
+}
+.login__form h2 {
+  font-size: var(--text-xl);
+}
