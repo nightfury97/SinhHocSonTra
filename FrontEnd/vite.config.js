@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
+    // base './' + HashRouter: chạy được ở bất kỳ đường dẫn nào (vd. sontra.danang.gov.vn/dasinhhoc/) hoặc nhúng iframe.
+    base: './',
     plugins: [react()],
     server: {
       port: 5173,
