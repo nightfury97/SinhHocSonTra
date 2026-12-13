@@ -1,0 +1,14 @@
+CƠ SỞ DỮ LIỆU ĐA DẠNG SINH HỌC SƠN TRÀ - BẢN CHẠY TRÊN MÁY
+
+Cách mở
+1. Giải nén cả thư mục "DDSH Son Tra" ra máy (không mở thẳng trong tệp nén).
+2. Bấm đúp tệp "Mo trang DDSH Son Tra.html". Nếu máy mở bằng chương trình khác, bấm chuột phải, chọn Open with (Mở bằng) rồi chọn Chrome, Firefox hoặc Edge.
+3. Giữ tệp .html và thư mục "img" nằm cạnh nhau; tách ra thì trang mất ảnh.
+
+Không cần mạng, không cần cài đặt, không cần máy chủ. Khi có mạng, chữ hiển thị theo phông Roboto và các liên kết ra ngoài (GBIF, DOI, Google Maps) mở được; khi không có mạng, trang vẫn chạy đủ, chỉ đổi sang phông mặc định của máy.
+
+Lưu ý
+- Đây là bản xem, tra cứu và trình diễn. Ô "Xem thử với vai trò" chỉ để giới thiệu các quyền; đăng nhập thật, gửi tin, duyệt bài và đề nghị xem tọa độ chỉ hoạt động trên bản cài lên máy chủ (gói ddsh-sontra.zip).
+- Thay đổi thử trong trang (tin mẫu, phiếu sửa) mất khi đóng trình duyệt.
+- Bản này không chứa tọa độ loài bảo vệ mức 1 và mức 2, có thể gửi cho người ngoài xem.
+- Muốn cập nhật dữ liệu, thay tệp .html bằng bản mới nhóm gửi.

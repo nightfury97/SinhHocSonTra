@@ -1,70 +1,106 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
-import ChatWidget from './components/ChatWidget.jsx';
-import Shell from './components/Shell.jsx';
-import { Loading } from './components/ui.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import OverviewPage from './pages/OverviewPage.jsx';
-import SpeciesPage from './pages/SpeciesPage.jsx';
-import ObservationsPage from './pages/ObservationsPage.jsx';
-import SurveysPage from './pages/SurveysPage.jsx';
-import DatasetsPage from './pages/DatasetsPage.jsx';
-import UsersPage from './pages/UsersPage.jsx';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { NavLink, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './auth.jsx';
+import Home from './pages/Home.jsx';
+import SpeciesList from './pages/SpeciesList.jsx';
+import SpeciesDetail from './pages/SpeciesDetail.jsx';
+const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
+import DataPage from './pages/DataPage.jsx';
+import Contribute from './pages/Contribute.jsx';
 
-// MapLibre nặng (~800 kB) — chỉ tải khi mở bản đồ.
-const MapPage = lazy(() => import('./pages/MapPage.jsx'));
+// Chế độ nhúng: chạy trong iframe (hoặc ?embed=1) → bỏ đầu/chân trang vì trang cổng đã có,
+// và báo chiều cao cho trang cha tự co giãn iframe (xem public/embed.js).
+const IN_FRAME = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const EMBED = IN_FRAME || new URLSearchParams(window.location.search).get('embed') === '1';
 
-/** Trang nội bộ: chưa đăng nhập thì chuyển sang trang đăng nhập, rồi quay lại đúng trang. */
-function RequireAuth({ admin = false }) {
-  const { user, can } = useAuth();
-  const location = useLocation();
-  if (!user) return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(location.pathname + location.search)}`} replace />;
-  if (admin && !can.admin) return <Navigate to="/" replace />;
-  return <Outlet />;
-}
+const NAV = [
+  ['/', 'Trang chủ', true],
+  ['/loai', 'Danh lục loài'],
+  ['/ban-do', 'Bản đồ'],
+  ['/so-lieu', 'Số liệu'],
+  ['/gui-ghi-nhan', 'Gửi ghi nhận'],
+];
 
-function Routed() {
-  const { user, checking } = useAuth();
-  if (checking) return <Loading rows={3} />;
+function Nav() {
+  const { user, logout } = useAuth();
   return (
-    <Routes>
-      <Route path="dang-nhap" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
-      <Route element={<Shell />}>
-        {/* Công khai */}
-        <Route index element={<OverviewPage />} />
-        <Route
-          path="ban-do"
-          element={
-            <Suspense fallback={<Loading rows={3} />}>
-              <MapPage />
-            </Suspense>
-          }
-        />
-        {/* Cần đăng nhập */}
-        <Route element={<RequireAuth />}>
-          <Route path="loai" element={<SpeciesPage />} />
-          <Route path="quan-sat" element={<ObservationsPage />} />
-          <Route path="khao-sat" element={<SurveysPage />} />
-          <Route path="bo-du-lieu" element={<DatasetsPage />} />
-        </Route>
-        <Route element={<RequireAuth admin />}>
-          <Route path="nguoi-dung" element={<UsersPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <nav className="nav" aria-label="Điều hướng chính">
+      {NAV.map(([to, label, end]) => (
+        <NavLink key={to} to={to} end={end}>{label}</NavLink>
+      ))}
+      {user && (
+        <button type="button" className="linklike" onClick={logout} title={user.email}>
+          Đăng xuất ({user.name})
+        </button>
+      )}
+    </nav>
   );
 }
 
+function useEmbedHeight() {
+  const loc = useLocation();
+  const last = useRef(0);
+  useEffect(() => {
+    if (!IN_FRAME) return undefined;
+    const send = () => {
+      const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (Math.abs(h - last.current) > 1) {
+        last.current = h;
+        window.parent.postMessage({ type: 'sontra-bio:height', height: h }, '*');
+      }
+    };
+    const ro = new ResizeObserver(send);
+    ro.observe(document.body);
+    send();
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (IN_FRAME) window.parent.postMessage({ type: 'sontra-bio:navigate' }, '*');
+  }, [loc.pathname]);
+}
+
 export default function App() {
+  useEmbedHeight();
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routed />
-        {/* Ở cấp ứng dụng để hiện trên mọi trang (kể cả đăng nhập) và giữ nguyên hội thoại khi chuyển trang. */}
-        <ChatWidget />
-      </BrowserRouter>
+      <div className={`app ${EMBED ? 'embed' : ''}`}>
+        {!EMBED && (
+          <header className="site-head">
+            <div className="wrap head-in">
+              <Link to="/" className="brand">
+                <img src="./img/logo-sontra.png" alt="" width="54" height="38" />
+                <span>
+                  <small>Phường Sơn Trà · Đà Nẵng</small>
+                  <b>Cơ sở dữ liệu Đa dạng sinh học Sơn Trà</b>
+                </span>
+              </Link>
+            </div>
+            <div className="menubar"><div className="wrap"><Nav /></div></div>
+          </header>
+        )}
+        {EMBED && <div className="menubar sub"><div className="wrap"><Nav /></div></div>}
+        <main className="wrap" id="main">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/loai" element={<SpeciesList />} />
+            <Route path="/loai/:id" element={<SpeciesDetail />} />
+            <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
+            <Route path="/so-lieu" element={<DataPage />} />
+            <Route path="/gui-ghi-nhan" element={<Contribute />} />
+            <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
+          </Routes>
+        </main>
+        {!EMBED && (
+          <footer className="site-foot">
+            <div className="wrap">
+              <b>Cơ sở dữ liệu Đa dạng sinh học bán đảo Sơn Trà</b>
+              <p>Dữ liệu công khai phục vụ tra cứu, giáo dục và bảo tồn. Vị trí các loài nhạy cảm có thể được giữ kín.</p>
+              <a href="https://sontra.danang.gov.vn/">← Trang thông tin điện tử Phường Sơn Trà</a>
+            </div>
+          </footer>
+        )}
+      </div>
     </AuthProvider>
   );
 }
