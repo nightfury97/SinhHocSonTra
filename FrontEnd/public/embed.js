@@ -14,7 +14,7 @@
   var page = host.getAttribute('data-page');
   var f = document.createElement('iframe');
   f.src = src + (page ? '#/' + page : '');
-  f.title = 'Cơ sở dữ liệu Đa dạng sinh học Sơn Trà';
+  f.title = 'Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến';
   f.style.cssText = 'width:100%;border:0;display:block;min-height:600px';
   f.setAttribute('loading', 'lazy');
   f.setAttribute('allow', 'geolocation');
