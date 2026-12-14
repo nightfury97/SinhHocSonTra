@@ -1,4 +1,5 @@
 import { useApi } from '../useApi.js';
+import { mediaUrl } from '../api.js';
 import { Async, BarList, Columns, PageHead } from '../ui.jsx';
 import { GROUPS, STATUS } from '../taxa.js';
 
@@ -8,10 +9,11 @@ const LEVEL = { GOOD: 'Tốt', GOOD_2: 'Khá tốt', FAIR: 'Trung bình', POOR: 
 export default function DataPage() {
   const charts = useApi('/dashboard/charts');
   const env = useApi('/dashboard/env-stations');
+  const sets = useApi('/datasets/public');
 
   return (
     <>
-      <PageHead title="Số liệu" lead="Tổng hợp từ các ghi nhận đã xác thực. Số bản ghi phản ánh công sức khảo sát, không phải độ phong phú của loài." />
+      <PageHead title="Số liệu và dữ liệu mở" lead="Tổng hợp từ các ghi nhận đã xác thực. Số bản ghi phản ánh công sức khảo sát, không phải độ phong phú của loài." />
       <Async res={charts}>{(c) => (
         <>
           <ul className="legend">{GROUPS.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
@@ -38,6 +40,17 @@ export default function DataPage() {
           </div>
         </>
       )}</Async>
+      <section className="card pad">
+        <h2>Dữ liệu mở</h2>
+        <p>Tệp <b>Darwin Core</b> (CSV) gồm các ghi nhận đã xác thực của các bộ dữ liệu đã công bố, dùng được với GBIF và các công cụ sinh học. Toạ độ của loài được bảo vệ luôn bị bỏ, chỉ ghi khu vực.</p>
+        <p><a className="btn" href={mediaUrl('/api/export/darwin-core.csv')} download>Tải Darwin Core (CSV)</a></p>
+        <Async res={sets}>{(list) => list.length > 0 && (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Giấy phép</th><th>Bản ghi</th></tr></thead>
+            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d.license || 'Chưa ghi'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
+          </table></div>
+        )}</Async>
+      </section>
       <Async res={env}>{(list) => list.length > 0 && (
         <section className="card pad">
           <h2>Giám sát môi trường</h2>

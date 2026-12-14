@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
@@ -7,6 +7,11 @@ import SpeciesDetail from './pages/SpeciesDetail.jsx';
 const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
 import DataPage from './pages/DataPage.jsx';
 import Contribute from './pages/Contribute.jsx';
+import Visit from './pages/Visit.jsx';
+import { NewsList, NewsDetail } from './pages/News.jsx';
+import Manage from './pages/Manage.jsx';
+import { LANGS, initLang, setLang, getLang, onLang } from './i18n.js';
+import { isStaff } from './taxa.js';
 
 // Chế độ nhúng: chạy trong iframe (hoặc ?embed=1) → bỏ đầu/chân trang vì trang cổng đã có,
 // và báo chiều cao cho trang cha tự co giãn iframe (xem public/embed.js).
@@ -17,9 +22,24 @@ const NAV = [
   ['/', 'Trang chủ', true],
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
-  ['/so-lieu', 'Số liệu'],
+  ['/tham-quan', 'Tham quan'],
+  ['/tin-tuc', 'Tin tức'],
+  ['/so-lieu', 'Dữ liệu mở'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
+
+function LangSwitch() {
+  const [cur, setCur] = useState(getLang());
+  useEffect(() => onLang(setCur), []);
+  return (
+    <label className="lang" translate="no">
+      <span className="sr">Ngôn ngữ</span>
+      <select value={cur} aria-label="Ngôn ngữ" onChange={(e) => setLang(e.target.value)}>
+        {LANGS.map(([c, name, flag]) => <option key={c} value={c}>{flag} {name}</option>)}
+      </select>
+    </label>
+  );
+}
 
 function Nav() {
   const { user, logout } = useAuth();
@@ -28,6 +48,8 @@ function Nav() {
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
+      {isStaff(user) && <NavLink to="/quan-ly">Quản lý</NavLink>}
+      <LangSwitch />
       {user && (
         <button type="button" className="linklike" onClick={logout} title={user.email}>
           Đăng xuất ({user.name})
@@ -62,6 +84,7 @@ function useEmbedHeight() {
 
 export default function App() {
   useEmbedHeight();
+  useEffect(() => { initLang(); }, []);
   return (
     <AuthProvider>
       <div className={`app ${EMBED ? 'embed' : ''}`}>
@@ -87,6 +110,10 @@ export default function App() {
             <Route path="/loai/:id" element={<SpeciesDetail />} />
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
             <Route path="/so-lieu" element={<DataPage />} />
+            <Route path="/tham-quan" element={<Visit />} />
+            <Route path="/tin-tuc" element={<NewsList />} />
+            <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
+            <Route path="/quan-ly" element={<Manage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />
             <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
           </Routes>
