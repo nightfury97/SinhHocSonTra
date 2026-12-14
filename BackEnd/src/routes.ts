@@ -11,6 +11,7 @@ import surveysRoutes from './modules/surveys/surveys.routes';
 import chatRoutes from './modules/chat/chat.routes';
 import exportRoutes from './modules/export/export.routes';
 import coordsRoutes from './modules/coords/coords.routes';
+import proposalsRoutes from './modules/proposals/proposals.routes';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/surveys', surveysRoutes);
 router.use('/export', exportRoutes);
 router.use('/chat', chatRoutes);
 router.use('/coords', coordsRoutes);
+router.use('/proposals', proposalsRoutes);
 
 export default router;

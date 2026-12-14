@@ -5,6 +5,7 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticate, authorize } from '../../middleware/auth';
 import { canSeeCoords, createAuditor, levelOrDefault, loadAccess } from '../coords/access';
 import { buildDarwinCore } from './darwincore';
+import { GROUP_LABEL_VI } from '../../utils/enums';
 
 const router = Router();
 
@@ -22,7 +23,7 @@ router.get(
 // Dữ liệu xuất ra gồm toạ độ chính xác và bản ghi chưa duyệt → chỉ ADMIN/RANGER.
 router.use(authenticate, authorize('ADMIN', 'RANGER'));
 
-const GROUP = { MAMMAL: 'Thú', BIRD: 'Chim', REPTILE: 'Bò sát', AMPHIBIAN: 'Lưỡng cư', PLANT: 'Thực vật' } as const;
+const GROUP: Record<string, string> = GROUP_LABEL_VI;
 const IUCN = {
   CR: 'Cực kỳ nguy cấp', EN: 'Nguy cấp', VU: 'Sắp nguy cấp', NT: 'Sắp bị đe doạ', LC: 'Ít quan ngại', DD: 'Thiếu dữ liệu',
   NE: 'Chưa đánh giá', EW: 'Tuyệt chủng ngoài tự nhiên', EX: 'Tuyệt chủng', HERITAGE: 'Cây di sản',

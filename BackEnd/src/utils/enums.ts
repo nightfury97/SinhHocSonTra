@@ -14,7 +14,13 @@ export function parseEnumParam<T extends string>(
   return upper;
 }
 
-export const TAXON_GROUPS = ['MAMMAL', 'BIRD', 'REPTILE', 'AMPHIBIAN', 'PLANT'] as const;
+/** Nguồn duy nhất cho nhóm sinh vật: tên tiếng Việt dùng ở xuất file, chatbot... (giao diện có bản riêng ở FrontEnd/src/taxa.js). */
+export const GROUP_LABEL_VI = {
+  MAMMAL: 'Thú', BIRD: 'Chim', REPTILE: 'Bò sát', AMPHIBIAN: 'Lưỡng cư', PLANT: 'Thực vật',
+  INSECT: 'Côn trùng', FUNGI: 'Nấm', CORAL: 'San hô', MARINE_FISH: 'Cá biển', FRESHWATER_FISH: 'Cá nước ngọt',
+  MARINE_OTHER: 'Sinh vật biển khác', INVERTEBRATE: 'Động vật không xương sống khác', CRUSTACEAN: 'Giáp xác nước ngọt',
+} as const;
+export const TAXON_GROUPS = Object.keys(GROUP_LABEL_VI) as [keyof typeof GROUP_LABEL_VI, ...(keyof typeof GROUP_LABEL_VI)[]];
 export const CONSERVATION_STATUSES = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX', 'DD', 'NE', 'HERITAGE'] as const;
 export const OBSERVATION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 export const BASIS_OF_RECORD = ['HUMAN_OBSERVATION', 'PRESERVED_SPECIMEN', 'MACHINE_OBSERVATION', 'OTHER'] as const;
