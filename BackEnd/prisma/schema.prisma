@@ -122,6 +122,8 @@ model User {
   passwordHash     String
   name             String
   role             Role              @default(VIEWER)
+  /// Vai trò bổ sung, cách nhau bằng dấu phẩy (vd "EXPERT,EDITOR"). Người dùng chọn vai trò đang làm việc trong số role + extraRoles.
+  extraRoles       String            @default("")
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   observations     Observation[]     @relation("ObserverObservations")

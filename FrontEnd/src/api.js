@@ -13,6 +13,10 @@ export const setToken = (t) => {
 };
 export const mediaUrl = (u) => (!u ? null : /^https?:/.test(u) ? u : BASE + u);
 
+let onWrite = null;
+/** useApi đăng ký hàm xoá bộ nhớ đệm để tránh import vòng. */
+export const setWriteHook = (fn) => { onWrite = fn; };
+
 export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -25,6 +29,7 @@ const MESSAGES = {
 };
 
 export async function api(path, { method = 'GET', body, query, signal } = {}) {
+  if (method !== 'GET') onWrite?.(); // dữ liệu có thể đã đổi → bỏ bộ nhớ đệm của trình duyệt
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(query || {})) if (v !== undefined && v !== null && v !== '') qs.set(k, v);
   const url = `${BASE}/api${path}${qs.toString() ? `?${qs}` : ''}`;
@@ -46,6 +51,7 @@ export async function api(path, { method = 'GET', body, query, signal } = {}) {
 
 /** Gửi nguyên nội dung file (không JSON) — dùng cho nhập dữ liệu. */
 export async function apiFile(path, file, query = {}) {
+  onWrite?.();
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries({ filename: file.name, ...query })) if (v !== undefined && v !== null && v !== '') qs.set(k, v);
   const token = getToken();

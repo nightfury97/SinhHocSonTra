@@ -147,3 +147,9 @@ chỉ hiện với khách khi người khác (`EXPERT`/`ADMIN`/`RANGER`) công b
 
 **Phiếu sửa hồ sơ** `/api/proposals`, **tin bài** `/api/posts`, **lớp bản đồ** `/api/map/layers/:id`.
 Migration `20261214162604_ban_giao_lan_4` chỉ thêm cột/bảng/giá trị enum, không xoá dữ liệu.
+
+## Bộ nhớ đệm, đăng nhập đa vai trò
+
+- **Đệm phản hồi** (`src/middleware/responseCache.ts`): các GET công khai (tổng quan, bản đồ, danh lục loài, tin bài, lớp GeoJSON…) của khách được giữ trong RAM 1–60 phút tuỳ nhóm; yêu cầu có `Authorization` luôn truy vấn thẳng DB; mọi thao tác ghi thành công xoá toàn bộ bản nhớ. Header `X-Cache: HIT|MISS|SHARED` để kiểm tra. Có nén gzip (`compression`).
+- **Đệm trình duyệt** (`FrontEnd/src/useApi.js`): hiện ngay dữ liệu đã xem, tải lại ngầm khi cũ hơn 30 giây, tự thử lại khi cổng trả 502/503/504.
+- **Đa vai trò**: `User.role` là vai trò chính, `User.extraRoles` là vai trò bổ sung (ADMIN gán qua `PATCH /users/:id/role`). Sau đăng nhập, `POST /auth/switch-role` cấp token mang vai trò chọn, chỉ trong các vai trò được cấp. Lưu ý: thu hồi vai trò có hiệu lực đầy đủ khi token cũ hết hạn (`JWT_EXPIRES_IN`, mặc định 7 ngày).

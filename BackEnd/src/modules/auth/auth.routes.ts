@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
+import type { Role } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { asyncHandler } from '../../middleware/asyncHandler';
@@ -7,6 +8,7 @@ import { validateBody } from '../../middleware/validate';
 import { authenticate } from '../../middleware/auth';
 import { hashPassword, comparePassword } from '../../utils/password';
 import { signToken } from '../../utils/jwt';
+import { ROLES, allowedRoles } from '../../utils/roles';
 
 const router = Router();
 
@@ -20,8 +22,12 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-function toPublicUser(user: { id: string; email: string; name: string; role: string; createdAt: Date }) {
-  return { id: user.id, email: user.email, name: user.name, role: user.role, createdAt: user.createdAt };
+type DbUser = { id: string; email: string; name: string; role: Role; extraRoles: string; createdAt: Date };
+
+/** `role` trong kết quả là vai trò ĐANG làm việc; `roles` là các vai trò được phép chọn. */
+function toPublicUser(user: DbUser, active: Role = user.role) {
+  const roles = allowedRoles(user);
+  return { id: user.id, email: user.email, name: user.name, role: roles.includes(active) ? active : user.role, roles, createdAt: user.createdAt };
 }
 
 // Không có đăng ký công khai: tài khoản do ADMIN tạo (POST /users).
@@ -66,7 +72,19 @@ router.get(
   authenticate,
   asyncHandler(async (req, res) => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
-    res.json(toPublicUser(user));
+    res.json(toPublicUser(user, req.user!.role));
+  })
+);
+
+/** Đổi vai trò đang làm việc (chỉ trong các vai trò tài khoản được cấp). Trả token mới mang vai trò đó. */
+router.post(
+  '/switch-role',
+  authenticate,
+  validateBody(z.object({ role: z.enum(ROLES) })),
+  asyncHandler(async (req, res) => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    if (!allowedRoles(user).includes(req.body.role)) throw ApiError.forbidden('Role not granted to this account');
+    res.json({ token: signToken({ sub: user.id, role: req.body.role }), user: toPublicUser(user, req.body.role) });
   })
 );
 
