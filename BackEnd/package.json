@@ -18,6 +18,7 @@
     "import:prod": "node dist/scripts/importData.js",
     "import:names": "ts-node --transpile-only src/scripts/importNames.ts",
     "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
+    "fetch:images": "ts-node --transpile-only src/scripts/fetchOpenImages.ts",
     "import:images": "ts-node --transpile-only src/scripts/importImages.ts",
     "postinstall": "prisma generate"
   },
@@ -26,7 +27,9 @@
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
+    "@types/compression": "^1.8.1",
     "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "csv-parse": "^5.6.0",
     "dotenv": "^16.4.5",

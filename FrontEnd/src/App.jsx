@@ -10,8 +10,8 @@ import Contribute from './pages/Contribute.jsx';
 import Visit from './pages/Visit.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
-import { LANGS, initLang, setLang, getLang, onLang } from './i18n.js';
-import { isStaff } from './taxa.js';
+import LoginPage from './pages/Login.jsx';
+import { isStaff, USER_ROLE } from './taxa.js';
 
 // Chế độ nhúng: chạy trong iframe (hoặc ?embed=1) → bỏ đầu/chân trang vì trang cổng đã có,
 // và báo chiều cao cho trang cha tự co giãn iframe (xem public/embed.js).
@@ -28,33 +28,33 @@ const NAV = [
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
 
-function LangSwitch() {
-  const [cur, setCur] = useState(getLang());
-  useEffect(() => onLang(setCur), []);
-  return (
-    <label className="lang" translate="no">
-      <span className="sr">Ngôn ngữ</span>
-      <select value={cur} aria-label="Ngôn ngữ" onChange={(e) => setLang(e.target.value)}>
-        {LANGS.map(([c, name, flag]) => <option key={c} value={c}>{flag} {name}</option>)}
-      </select>
-    </label>
-  );
-}
-
 function Nav() {
-  const { user, logout } = useAuth();
+  const { user, logout, switchRole } = useAuth();
+  const [err, setErr] = useState('');
+  const change = (e) => { setErr(''); switchRole(e.target.value).catch((x) => setErr(x.message)); };
   return (
     <nav className="nav" aria-label="Điều hướng chính">
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
       {isStaff(user) && <NavLink to="/quan-ly">Quản lý</NavLink>}
-      <LangSwitch />
-      {user && (
-        <button type="button" className="linklike" onClick={logout} title={user.email}>
-          Đăng xuất ({user.name})
-        </button>
-      )}
+      <span className="navend">
+        {user?.roles?.length > 1 && (
+          <label className="rolesel">
+            <span className="sr">Vai trò đang dùng</span>
+            <select value={user.role} onChange={change} aria-label="Vai trò đang dùng" title={err || 'Đổi vai trò làm việc'}>
+              {user.roles.map((r) => <option key={r} value={r}>{USER_ROLE[r]}</option>)}
+            </select>
+          </label>
+        )}
+        {user ? (
+          <button type="button" className="linklike" onClick={logout} title={user.email}>
+            Đăng xuất ({user.name})
+          </button>
+        ) : (
+          <NavLink to="/dang-nhap">Đăng nhập</NavLink>
+        )}
+      </span>
     </nav>
   );
 }
@@ -84,7 +84,6 @@ function useEmbedHeight() {
 
 export default function App() {
   useEmbedHeight();
-  useEffect(() => { initLang(); }, []);
   return (
     <AuthProvider>
       <div className={`app ${EMBED ? 'embed' : ''}`}>
@@ -114,6 +113,7 @@ export default function App() {
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
             <Route path="/quan-ly" element={<Manage />} />
+            <Route path="/dang-nhap" element={<LoginPage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />
             <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
           </Routes>

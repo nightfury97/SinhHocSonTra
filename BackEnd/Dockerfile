@@ -27,6 +27,8 @@ COPY prisma ./prisma
 RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
+# Lớp bản đồ GeoJSON (đọc lúc chạy bởi /api/map/layers và tính khu vực của điểm)
+COPY data ./data
 COPY entrypoint.sh ./entrypoint.sh
 RUN chmod +x ./entrypoint.sh
 

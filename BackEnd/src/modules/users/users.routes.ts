@@ -6,10 +6,12 @@ import { validateBody } from '../../middleware/validate';
 import { authenticate, authorize } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
 import { hashPassword } from '../../utils/password';
+import { ROLES, allowedRoles } from '../../utils/roles';
 
 const router = Router();
 
-const userSelect = { id: true, email: true, name: true, role: true, createdAt: true } as const;
+const userSelect = { id: true, email: true, name: true, role: true, extraRoles: true, createdAt: true } as const;
+const withRoles = <T extends { role: any; extraRoles: string }>(u: T) => ({ ...u, roles: allowedRoles(u) });
 
 router.get(
   '/',
@@ -17,7 +19,7 @@ router.get(
   authorize('ADMIN'),
   asyncHandler(async (req, res) => {
     const users = await prisma.user.findMany({ select: userSelect, orderBy: { createdAt: 'desc' } });
-    res.json(users);
+    res.json(users.map(withRoles));
   })
 );
 
@@ -30,14 +32,15 @@ router.post(
       email: z.string().email(),
       name: z.string().trim().min(1),
       password: z.string().min(8).max(128),
-      role: z.enum(['ADMIN', 'RANGER', 'VIEWER']).default('VIEWER'),
+      role: z.enum(ROLES).default('VIEWER'),
+      extraRoles: z.array(z.enum(ROLES)).default([]),
     })
   ),
   asyncHandler(async (req, res) => {
-    const { email, name, password, role } = req.body;
+    const { email, name, password, role, extraRoles } = req.body;
     if (await prisma.user.findUnique({ where: { email } })) throw ApiError.conflict('Email already registered');
-    const user = await prisma.user.create({ data: { email, name, role, passwordHash: await hashPassword(password) }, select: userSelect });
-    res.status(201).json(user);
+    const user = await prisma.user.create({ data: { email, name, role, extraRoles: extraRoles.filter((r: string) => r !== role).join(','), passwordHash: await hashPassword(password) }, select: userSelect });
+    res.status(201).json(withRoles(user));
   })
 );
 
@@ -57,15 +60,16 @@ router.patch(
   '/:id/role',
   authenticate,
   authorize('ADMIN'),
-  validateBody(z.object({ role: z.enum(['ADMIN', 'RANGER', 'VIEWER']) })),
+  validateBody(z.object({ role: z.enum(ROLES), extraRoles: z.array(z.enum(ROLES)).optional() })),
   asyncHandler(async (req, res) => {
-    if (req.params.id === req.user!.id && req.body.role !== 'ADMIN') throw ApiError.badRequest('Cannot remove your own admin role');
+    const { role, extraRoles } = req.body as { role: (typeof ROLES)[number]; extraRoles?: string[] };
+    if (req.params.id === req.user!.id && role !== 'ADMIN') throw ApiError.badRequest('Cannot remove your own admin role');
     const user = await prisma.user.update({
       where: { id: req.params.id },
-      data: { role: req.body.role },
+      data: { role, ...(extraRoles ? { extraRoles: extraRoles.filter((r) => r !== role).join(',') } : {}) },
       select: userSelect,
     });
-    res.json(user);
+    res.json(withRoles(user));
   })
 );
 

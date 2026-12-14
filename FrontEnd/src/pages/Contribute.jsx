@@ -2,31 +2,11 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
+import { LoginForm } from './Login.jsx';
 import { Async, PageHead } from '../ui.jsx';
 import { BASIS, fmtDate } from '../taxa.js';
 
 const OBS = { PENDING: ['Chờ duyệt', 'st-amber'], APPROVED: ['Đã duyệt', 'st-green'], REJECTED: ['Bị từ chối', 'st-red'] };
-
-function Login() {
-  const { login } = useAuth();
-  const [f, setF] = useState({ email: '', password: '' });
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setErr('');
-    try { await login(f.email, f.password); } catch (x) { setErr(x.message); } finally { setBusy(false); }
-  };
-  return (
-    <form className="card pad form narrow" onSubmit={submit}>
-      <h2>Đăng nhập</h2>
-      <p className="muted">Dành cho cán bộ, cộng tác viên đã được cấp tài khoản. Tài khoản do quản trị viên tạo.</p>
-      <label>Email<input type="email" required autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-      <label>Mật khẩu<input type="password" required autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
-      {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
-    </form>
-  );
-}
 
 function ObsForm({ onDone }) {
   const species = useApi('/species');
@@ -105,7 +85,7 @@ export default function Contribute() {
   return (
     <>
       <PageHead title="Gửi ghi nhận" lead="Gặp một loài ở Sơn Trà? Chia sẻ để góp phần theo dõi đa dạng sinh học. Vui lòng không tiếp cận, quấy nhiễu hay thu bắt loài." />
-      {!ready ? null : !user ? <Login /> : (
+      {!ready ? null : !user ? <LoginForm /> : (
         <div className="g2">
           <ObsForm onDone={() => setVersion((v) => v + 1)} />
           <Mine version={version} />
