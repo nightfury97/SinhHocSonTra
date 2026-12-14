@@ -17,6 +17,7 @@
     "import": "ts-node --transpile-only src/scripts/importData.ts",
     "import:prod": "node dist/scripts/importData.js",
     "import:names": "ts-node --transpile-only src/scripts/importNames.ts",
+    "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
     "import:images": "ts-node --transpile-only src/scripts/importImages.ts",
     "postinstall": "prisma generate"
   },
