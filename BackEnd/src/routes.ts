@@ -12,6 +12,7 @@ import chatRoutes from './modules/chat/chat.routes';
 import exportRoutes from './modules/export/export.routes';
 import coordsRoutes from './modules/coords/coords.routes';
 import proposalsRoutes from './modules/proposals/proposals.routes';
+import postsRoutes from './modules/posts/posts.routes';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/export', exportRoutes);
 router.use('/chat', chatRoutes);
 router.use('/coords', coordsRoutes);
 router.use('/proposals', proposalsRoutes);
+router.use('/posts', postsRoutes);
 
 export default router;
