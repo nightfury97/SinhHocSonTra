@@ -3,3 +3,8 @@ dist/
 .env
 .env.docker
 *.log
+
+# Backup env files (chứa bí mật thật)
+.env.bak*
+.env.*.bak*
+*.bak-*
