@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { CONSERVATION_STATUSES, TAXON_GROUPS } from '../../utils/enums';
+import { CONSERVATION_STATUSES, GROUP_LABEL_VI, TAXON_GROUPS } from '../../utils/enums';
 
 /**
  * Công cụ tra cứu cho chatbot. Chỉ ĐỌC và chỉ trả thông tin loài, phân loại, hạng IUCN, thống kê
@@ -8,7 +8,7 @@ import { CONSERVATION_STATUSES, TAXON_GROUPS } from '../../utils/enums';
  * và chatbot dùng được cho khách chưa đăng nhập.
  */
 
-const GROUP_VI: Record<string, string> = { MAMMAL: 'Thú', BIRD: 'Chim', REPTILE: 'Bò sát', AMPHIBIAN: 'Lưỡng cư', PLANT: 'Thực vật' };
+const GROUP_VI: Record<string, string> = GROUP_LABEL_VI;
 const STATUS_VI: Record<string, string> = {
   LC: 'Ít quan tâm (LC)', NT: 'Sắp bị đe doạ (NT)', VU: 'Sắp nguy cấp (VU)', EN: 'Nguy cấp (EN)', CR: 'Cực kỳ nguy cấp (CR)',
   EW: 'Tuyệt chủng ngoài tự nhiên (EW)', EX: 'Tuyệt chủng (EX)', DD: 'Thiếu dữ liệu (DD)', NE: 'Chưa đánh giá (NE)', HERITAGE: 'Cây di sản',
@@ -24,7 +24,7 @@ export const TOOL_DEFS = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Một phần tên Việt hoặc tên khoa học. Có thể bỏ trống nếu chỉ lọc.' },
-          group: { type: 'string', enum: [...TAXON_GROUPS], description: 'MAMMAL thú, BIRD chim, REPTILE bò sát, AMPHIBIAN lưỡng cư, PLANT thực vật' },
+          group: { type: 'string', enum: [...TAXON_GROUPS], description: `Nhóm sinh vật: ${Object.entries(GROUP_LABEL_VI).map(([k, v]) => `${k} ${v}`).join(', ')}` },
           status: { type: 'string', enum: [...CONSERVATION_STATUSES], description: 'Hạng bảo tồn IUCN (CR, EN, VU, NT, LC, DD, NE) hoặc HERITAGE' },
           threatened: { type: 'boolean', description: 'true = chỉ loài bị đe doạ (CR, EN, VU). Dùng cho "loài bị đe doạ", "loài nguy cấp".' },
           family: { type: 'string', description: 'Tên họ, ví dụ Cercopithecidae' },
@@ -107,7 +107,7 @@ function speciesWhere(args: Record<string, unknown>): { where: Prisma.SpeciesWhe
   const family = str(args.family);
   const taxonClass = str(args.taxon_class);
   return {
-    where: { group, status, family, taxonClass, OR: q ? [{ name: { contains: q } }, { scientificName: { contains: q } }] : undefined },
+    where: { group, status, family, taxonClass, published: true, OR: q ? [{ name: { contains: q } }, { scientificName: { contains: q } }] : undefined },
     applied: {
       ...(q && { tu_khoa: q }),
       ...(group && { nhom: GROUP_VI[group] }),

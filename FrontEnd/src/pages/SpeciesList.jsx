@@ -11,6 +11,8 @@ export default function SpeciesList() {
   const q = sp.get('q') || '';
   const group = sp.get('group') || '';
   const status = sp.get('status') || '';
+  const redBook = sp.get('redBook') || '';
+  const profile = sp.get('profile') || '';
   const [limit, setLimit] = useState(PAGE);
   const [draft, setDraft] = useState(q);
 
@@ -20,7 +22,7 @@ export default function SpeciesList() {
     setSp(n, { replace: true });
     setLimit(PAGE);
   };
-  const res = useApi('/species', { q, group, status });
+  const res = useApi('/species', { q, group, status, redBook, profile });
   const total = res.data?.length ?? 0;
   const shown = useMemo(() => (res.data || []).slice(0, limit), [res.data, limit]);
 
@@ -41,6 +43,19 @@ export default function SpeciesList() {
           <select value={status} onChange={(e) => set('status', e.target.value)}>
             <option value="">Tất cả</option>
             {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{k === 'HERITAGE' ? v.label : `${k} — ${v.label}`}</option>)}
+          </select>
+        </label>
+        <label>Sách Đỏ Việt Nam
+          <select value={redBook} onChange={(e) => set('redBook', e.target.value)}>
+            <option value="">Tất cả</option>
+            <option value="any">Có tên trong Sách Đỏ</option>
+            {['CR', 'EN', 'VU'].map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+        <label>Hồ sơ
+          <select value={profile} onChange={(e) => set('profile', e.target.value)}>
+            <option value="">Tất cả</option>
+            <option value="yes">Đã có hồ sơ</option>
           </select>
         </label>
         <button className="btn" type="submit">Lọc</button>

@@ -14,8 +14,8 @@ router.get(
     startOfMonth.setHours(0, 0, 0, 0);
 
     const [totalSpecies, threatenedSpecies, observationsThisMonth, featuredSpecies, byStatus] = await Promise.all([
-      prisma.species.count(),
-      prisma.species.count({ where: { status: { in: [...THREATENED] } } }),
+      prisma.species.count({ where: { published: true } }),
+      prisma.species.count({ where: { published: true, status: { in: [...THREATENED] } } }),
       prisma.observation.count({ where: { observedAt: { gte: startOfMonth } } }),
       prisma.species.findFirst({ where: { featured: true } }),
       prisma.observation.groupBy({ by: ['status'], _count: { _all: true } }),
@@ -46,10 +46,10 @@ router.get(
       prisma.$queryRaw<{ year: bigint | number; grp: string; n: bigint }[]>`
         SELECT YEAR(o.observedAt) AS year, s.\`group\` AS grp, COUNT(*) AS n
         FROM Observation o JOIN Species s ON s.id = o.speciesId
-        WHERE o.status = 'APPROVED' GROUP BY year, grp`,
+        WHERE o.status = 'APPROVED' AND (o.datasetId IS NULL OR o.datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY year, grp`,
       prisma.$queryRaw<{ month: bigint | number; n: bigint }[]>`
         SELECT MONTH(observedAt) AS month, COUNT(*) AS n
-        FROM Observation WHERE status = 'APPROVED' GROUP BY month`,
+        FROM Observation WHERE status = 'APPROVED' AND (datasetId IS NULL OR datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY month`,
       prisma.species.groupBy({ by: ['status'], _count: { _all: true } }),
       prisma.species.groupBy({ by: ['family'], where: { family: { not: null } }, _count: { _all: true } }),
       prisma.transectSighting.findMany({ select: { individuals: true, survey: { select: { year: true } } } }),
@@ -129,13 +129,18 @@ router.get(
     const parsed = Number.parseInt((req.query.limit as string | undefined) ?? '8', 10);
     const limit = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), 50) : 8;
 
-    const observations = await prisma.observation.findMany({
+    // Công khai: chỉ bản ghi đã duyệt của bộ đã công bố, KHÔNG có toạ độ, ghi chú, tên người ghi.
+    // Loài được bảo vệ chỉ hiện khu vực thay cho địa điểm cụ thể.
+    const rows = await prisma.observation.findMany({
+      where: { status: 'APPROVED', species: { published: true }, OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' } }] },
       take: limit,
-      orderBy: { createdAt: 'desc' },
-      include: { species: { select: { id: true, name: true, tag: true, group: true } }, observer: { select: { name: true } } },
+      orderBy: { observedAt: 'desc' },
+      select: {
+        id: true, place: true, area: true, count: true, observedAt: true, basisOfRecord: true,
+        species: { select: { id: true, name: true, tag: true, group: true, protectionLevel: true } },
+      },
     });
-
-    res.json(observations);
+    res.json(rows.map(({ species: { protectionLevel, ...species }, ...o }) => ({ ...o, species, place: protectionLevel < 3 ? (o.area ?? 'Khu vực Sơn Trà') : o.place })));
   })
 );
 

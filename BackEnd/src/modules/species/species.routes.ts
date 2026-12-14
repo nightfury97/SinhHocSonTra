@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateBody } from '../../middleware/validate';
-import { authenticate, authorize } from '../../middleware/auth';
+import { authenticate, authorize, optionalAuthenticate } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
 import { CONSERVATION_STATUSES, TAXON_GROUPS, parseEnumParam } from '../../utils/enums';
 import { IMAGE_ORDER, addSpeciesImage, removeImageFiles, serializeImage } from './images';
@@ -32,12 +32,20 @@ const speciesSchema = z.object({
   habitat: z.string().nullish(),
   threats: z.array(z.string()).default([]),
   featured: z.boolean().optional(),
+  // Mức bảo vệ toạ độ: chỉ Kiểm lâm / Quản trị đổi, có ghi nhật ký (xem PUT).
+  protectionLevel: z.number().int().min(1).max(3).optional(),
+  protectionReason: z.string().nullish(),
+  published: z.boolean().optional(),
 });
+
+const isStaff = (u?: { role: string }) => !!u && (u.role === 'ADMIN' || u.role === 'RANGER' || u.role === 'EDITOR' || u.role === 'EXPERT');
+const RECORD_STATUSES = ['CONFIRMED', 'LITERATURE', 'VERIFY', 'GBIF'] as const;
 
 router.get(
   '/',
+  optionalAuthenticate,
   asyncHandler(async (req, res) => {
-    const { group, status, featured, q, family, taxonClass } = req.query as Record<string, string | undefined>;
+    const { group, status, featured, q, family, taxonClass, redBook, recordStatus, profile } = req.query as Record<string, string | undefined>;
 
     const species = await prisma.species.findMany({
       where: {
@@ -46,9 +54,14 @@ router.get(
         featured: featured !== undefined ? featured === 'true' : undefined,
         family: family || undefined,
         taxonClass: taxonClass || undefined,
-        OR: q ? [{ name: { contains: q } }, { scientificName: { contains: q } }] : undefined,
+        published: isStaff(req.user) ? undefined : true,
+        redBook: redBook === 'any' ? { not: null } : redBook || undefined,
+        recordStatus: parseEnumParam(recordStatus, RECORD_STATUSES, 'recordStatus'),
+        // Loài đã có tên Việt (tức đã có hồ sơ) hay mới chỉ có tên khoa học từ danh lục GBIF.
+        ...(profile === 'yes' ? { recordStatus: { not: 'GBIF' as const } } : {}),
+        OR: q ? [{ name: { contains: q } }, { scientificName: { contains: q } }, { enName: { contains: q } }, { synonyms: { contains: q } }] : undefined,
       },
-      orderBy: { name: 'asc' },
+      orderBy: [{ recordStatus: 'asc' }, { name: 'asc' }],
       include: { _count: { select: { observations: true, images: true } }, images: { orderBy: IMAGE_ORDER, take: 1 } },
     });
 
@@ -59,6 +72,7 @@ router.get(
 
 router.get(
   '/:id',
+  optionalAuthenticate,
   asyncHandler(async (req, res) => {
     const species = await prisma.species.findUnique({
       where: { id: req.params.id },
@@ -68,7 +82,7 @@ router.get(
         _count: { select: { observations: true } },
       },
     });
-    if (!species) throw ApiError.notFound('Species not found');
+    if (!species || (!species.published && !isStaff(req.user))) throw ApiError.notFound('Species not found');
     res.json({ ...species, images: species.images.map(serializeImage) });
   })
 );
@@ -91,7 +105,15 @@ router.put(
   authorize('ADMIN', 'RANGER'),
   validateBody(speciesSchema.omit({ status: true }).extend({ status: conservationStatus.optional() }).partial()),
   asyncHandler(async (req, res) => {
+    const before = await prisma.species.findUnique({ where: { id: req.params.id }, select: { protectionLevel: true } });
+    if (!before) throw ApiError.notFound('Species not found');
     const species = await prisma.species.update({ where: { id: req.params.id }, data: req.body });
+    // Đổi mức bảo vệ toạ độ ảnh hưởng ai được thấy vị trí loài → luôn ghi nhật ký.
+    if (before.protectionLevel !== species.protectionLevel) {
+      await prisma.auditLog.create({
+        data: { userId: req.user!.id, action: 'species.protection.change', speciesId: species.id, detail: `${before.protectionLevel} -> ${species.protectionLevel}` },
+      });
+    }
     res.json(species);
   })
 );

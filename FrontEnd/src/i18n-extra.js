@@ -1,0 +1,20 @@
+// Bản dịch tiếng Anh cho các chuỗi của giao diện mới (ngoài bảng dịch của gói bàn giao). Khoá = đúng câu tiếng Việt trên trang.
+export const EXTRA = {
+  'Hồ sơ': 'Profile', 'Đã có hồ sơ': 'Has a profile', 'Có tên trong Sách Đỏ': 'Listed in the Red Data Book', 'Tải Darwin Core (CSV)': 'Download Darwin Core (CSV)',
+  'Số liệu và dữ liệu mở': 'Statistics and open data', 'Tham quan Sơn Trà': 'Visit Son Tra', 'Nơi ngắm loài': 'Where to watch wildlife', 'Quản lý ': 'Manage',
+  'Đề nghị của tôi': 'My requests', 'Soạn bài mới': 'New post', 'Bài của tôi': 'My posts', 'Gửi duyệt': 'Send for review', 'Công bố ': 'Publish',
+  'Trang chủ': 'Home', 'Danh lục loài': 'Species list', 'Bản đồ': 'Map', 'Tham quan': 'Visit', 'Tin tức': 'News', 'Dữ liệu mở': 'Open data',
+  'Gửi ghi nhận': 'Submit a record', 'Quản lý': 'Manage', 'Đăng nhập': 'Sign in', 'Đăng xuất': 'Sign out', 'Số liệu': 'Statistics',
+  'Tìm kiếm': 'Search', 'Nhóm': 'Group', 'Tất cả': 'All', 'Lọc': 'Filter', 'Xem thêm': 'Load more', 'Mức bảo tồn': 'Conservation status',
+  'Sách Đỏ Việt Nam': 'Vietnam Red Data Book', 'Chưa có hồ sơ': 'No profile yet', 'Đã xác nhận': 'Confirmed', 'Theo tài liệu': 'From literature',
+  'Cần xác minh': 'Needs verification', 'Mô tả': 'Description', 'Sinh cảnh': 'Habitat', 'Đe doạ chính': 'Main threats',
+  'Đặc điểm nhận dạng': 'Identification', 'Sinh thái, tập tính': 'Ecology and behaviour', 'Giá trị sử dụng': 'Uses and values',
+  'Lưu ý tham quan': 'Visitor notes', 'Đề xuất sửa hồ sơ': 'Suggest a correction', 'Gửi phiếu sửa': 'Submit correction',
+  'Đề nghị xem toạ độ': 'Request coordinates', 'Bản đồ ghi nhận': 'Occurrence map', 'Tìm trên bản đồ': 'Search the map', 'Lớp bản đồ': 'Map layers',
+  'Đo khoảng cách': 'Measure distance', 'Toàn màn hình': 'Full screen', 'Vệ tinh': 'Satellite', 'Điểm tham quan': 'Places to visit',
+  'Tuyến tham quan': 'Visitor routes', 'Khu ngắm loài': 'Wildlife viewing areas', 'Tin tức và Hoạt động': 'News and activities',
+  'Đọc tiếp': 'Read more', 'Tải dữ liệu': 'Download data', 'Bộ dữ liệu đã công bố': 'Published datasets', 'Chờ duyệt': 'Pending review',
+  'Công bố': 'Publish', 'Trả lại': 'Return', 'Từ chối': 'Reject', 'Duyệt': 'Approve', 'Thu hồi': 'Revoke', 'Lưu': 'Save', 'Huỷ': 'Cancel',
+  'Tin bài': 'Posts', 'Nhập dữ liệu': 'Import data', 'Phiếu sửa hồ sơ': 'Profile corrections', 'Toạ độ loài': 'Species coordinates',
+  'Vị trí của loài này không được công bố để bảo vệ loài khỏi săn bắt.': 'The location of this species is withheld to protect it from poaching.',
+};

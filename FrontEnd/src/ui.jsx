@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GROUP, STATUS } from './taxa.js';
+import { GROUP, STATUS, RECORD } from './taxa.js';
 import { mediaUrl } from './api.js';
 
 export const Loading = () => <div className="state" role="status">Đang tải dữ liệu…</div>;
@@ -30,6 +30,8 @@ export function SpeciesCard({ s }) {
         <em>{s.scientificName}</em>
         <div className="row">
           <StatusBadge status={s.status} />
+          {s.redBook && <span className="badge st-orange" title="Sách Đỏ Việt Nam">SĐVN · {s.redBook}</span>}
+          {s.recordStatus === 'GBIF' && <span className="badge st-grey" title={RECORD.GBIF.hint}>{RECORD.GBIF.label}</span>}
         </div>
       </div>
     </Link>

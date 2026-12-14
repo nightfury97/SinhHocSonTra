@@ -128,3 +128,22 @@ docker compose run --rm -T -v "$PWD/Anh loai:/in:ro" --entrypoint node backend d
 ```
 
 - File ảnh nằm ở `BackEnd/uploads/` (mount vào container qua `docker-compose.yml`, biến `UPLOAD_DIR`). **Cần sao lưu thư mục này cùng với cơ sở dữ liệu**; build lại image không làm mất ảnh.
+
+## Bổ sung theo gói bàn giao lần 4 (12/2026)
+
+**Vai trò**: `ADMIN`, `RANGER` (kiểm lâm), `EDITOR` (biên tập viên), `EXPERT` (chuyên gia), `VIEWER`.
+
+**Bảo vệ toạ độ loài** (`Species.protectionLevel`, xem `modules/coords/access.ts`):
+mức 1 (bị săn bắt, buôn bán): chỉ `RANGER` xem toạ độ; mức 2 (loài bảo tồn): `RANGER` hoặc tài khoản được cấp quyền riêng theo loài
+(`/api/coords`, tối đa 90 ngày, 5 loài, người khác duyệt); mức 3: công khai. Áp cho `/map`, `/surveys/sightings`, `/observations`,
+xuất Excel; Darwin Core (`/api/export/darwin-core.csv`) luôn ở mức công khai. Mọi lượt trả toạ độ mức 1, 2 ghi `AuditLog`.
+Toạ độ mức 1 vẫn nằm trong CSDL (khác gói tham khảo, nơi không lưu); muốn xoá hẳn thì cần quyết định riêng.
+
+**Nhập danh lục/hồ sơ loài từ gói**: `npm run import:reference -- <loai.json>` (chạy thử), thêm `--apply` để ghi. Khớp theo tên khoa học,
+không ghi đè dữ liệu đã biên tập, chạy lại an toàn. Cũng tính lại `Observation.area` từ lớp bản đồ `data/geo` (hiện là lớp minh hoạ).
+
+**Nhập ghi nhận theo file mẫu**: `POST /api/datasets/template/preview|import` (xlsx/csv, ghép cột, kiểm từng dòng); bộ mới `PENDING`,
+chỉ hiện với khách khi người khác (`EXPERT`/`ADMIN`/`RANGER`) công bố. Xoá bộ đã công bố = lưu trữ.
+
+**Phiếu sửa hồ sơ** `/api/proposals`, **tin bài** `/api/posts`, **lớp bản đồ** `/api/map/layers/:id`.
+Migration `20261214162604_ban_giao_lan_4` chỉ thêm cột/bảng/giá trị enum, không xoá dữ liệu.

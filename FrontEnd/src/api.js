@@ -43,3 +43,27 @@ export async function api(path, { method = 'GET', body, query, signal } = {}) {
   if (!res.ok) throw new ApiError(res.status, MESSAGES[data?.error] || data?.error || `Lỗi ${res.status}`);
   return data;
 }
+
+/** Gửi nguyên nội dung file (không JSON) — dùng cho nhập dữ liệu. */
+export async function apiFile(path, file, query = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries({ filename: file.name, ...query })) if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+  const token = getToken();
+  let res;
+  try {
+    res = await fetch(`${BASE}/api${path}?${qs}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: file });
+  } catch { throw new ApiError(0, 'Không kết nối được máy chủ. Vui lòng thử lại sau.'); }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.error || `Lỗi ${res.status}`);
+  return data;
+}
+
+/** Tải file cần đăng nhập (Excel mẫu...) rồi cho trình duyệt lưu. */
+export async function download(path, filename) {
+  const token = getToken();
+  const res = await fetch(`${BASE}/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, `Không tải được (lỗi ${res.status})`);
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}

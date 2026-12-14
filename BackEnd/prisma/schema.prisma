@@ -10,6 +10,10 @@ datasource db {
 enum Role {
   ADMIN
   RANGER
+  /// Biên tập viên dữ liệu: nhập dữ liệu, gửi phiếu sửa hồ sơ loài, soạn tin bài.
+  EDITOR
+  /// Nhóm chuyên môn: duyệt phiếu sửa hồ sơ loài, duyệt nội dung khoa học của tin bài.
+  EXPERT
   VIEWER
 }
 
@@ -19,6 +23,52 @@ enum TaxonGroup {
   REPTILE
   AMPHIBIAN
   PLANT
+  INSECT
+  FUNGI
+  CORAL
+  MARINE_FISH
+  FRESHWATER_FISH
+  MARINE_OTHER
+  INVERTEBRATE
+  CRUSTACEAN
+}
+
+/// Trạng thái ghi nhận loài tại Sơn Trà (theo gói bàn giao lần 4).
+enum RecordStatus {
+  CONFIRMED
+  LITERATURE
+  VERIFY
+  GBIF
+}
+
+enum DatasetStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  RETURNED
+  ARCHIVED
+}
+
+enum GrantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_EXPERT
+  PENDING_PUBLISH
+  PUBLISHED
+  RETURNED
+  TAKEN_DOWN
 }
 
 enum ConservationStatus {
@@ -67,45 +117,82 @@ enum StationLevel {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  passwordHash  String
-  name          String
-  role          Role           @default(VIEWER)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  observations  Observation[]  @relation("ObserverObservations")
-  reviewed      Observation[]  @relation("ReviewerObservations")
-  datasets      Dataset[]
-  speciesImages SpeciesImage[]
+  id               String            @id @default(cuid())
+  email            String            @unique
+  passwordHash     String
+  name             String
+  role             Role              @default(VIEWER)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  observations     Observation[]     @relation("ObserverObservations")
+  reviewed         Observation[]     @relation("ReviewerObservations")
+  datasets         Dataset[]
+  speciesImages    SpeciesImage[]
+  coordGrants      CoordGrant[]      @relation("GrantRequester")
+  grantsDecided    CoordGrant[]      @relation("GrantDecider")
+  auditLogs        AuditLog[]
+  proposals        SpeciesProposal[] @relation("ProposalAuthor")
+  proposalsDecided SpeciesProposal[] @relation("ProposalDecider")
+  posts            Post[]            @relation("PostAuthor")
+  postsReviewed    Post[]            @relation("PostReviewer")
 }
 
 model Species {
-  id                String             @id @default(cuid())
-  slug              String             @unique
-  tag               String
-  name              String
-  scientificName    String             @unique
-  authorship        String?
-  taxonClass        String?
-  taxonOrder        String?
-  family            String?
-  genus             String?
-  group             TaxonGroup
-  status            ConservationStatus @default(NE)
-  statusLabel       String?
-  populationLabel   String?
-  description       String?            @db.Text
-  habitat           String?            @db.Text
-  threats           Json               @default("[]")
-  featured          Boolean            @default(false)
+  id              String             @id @default(cuid())
+  slug            String             @unique
+  tag             String
+  name            String
+  scientificName  String             @unique
+  authorship      String?
+  taxonClass      String?
+  taxonOrder      String?
+  family          String?
+  genus           String?
+  group           TaxonGroup
+  status          ConservationStatus @default(NE)
+  statusLabel     String?
+  populationLabel String?
+  description     String?            @db.Text
+  habitat         String?            @db.Text
+  threats         Json               @default("[]")
+  featured        Boolean            @default(false)
+
+  // ── Hồ sơ mở rộng (gói bàn giao lần 4) ──
+  enName           String?
+  kingdom          String?
+  phylum           String?
+  synonyms         String?      @db.Text
+  redBook          String?      @db.VarChar(8)
+  redBookText      String?
+  iucnText         String?
+  decree85         String?
+  fisheries        String?
+  cites            String?      @db.VarChar(8)
+  /// 1 = bị săn bắt/khai thác/buôn bán: không công bố toạ độ; 2 = loài bảo tồn: chỉ cấp theo đề nghị; 3 = công khai.
+  protectionLevel  Int          @default(3)
+  protectionReason String?
+  roles            Json         @default("[]")
+  recordStatus     RecordStatus @default(LITERATURE)
+  recordSource     String?      @db.Text
+  identification   String?      @db.Text
+  ecology          String?      @db.Text
+  uses             String?      @db.Text
+  visitNote        String?      @db.Text
+  refs             Json         @default("[]")
+  dataSource       String?
+  published        Boolean      @default(true)
+
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  coordGrants       CoordGrant[]
+  proposals         SpeciesProposal[]
   observations      Observation[]
   populationRecords PopulationRecord[]
   mapPins           MapPin[]
   transectSurveys   TransectSurvey[]
   images            SpeciesImage[]
+
+  @@index([protectionLevel])
 }
 
 /// Ảnh minh hoạ loài. File lưu trên đĩa (UPLOAD_DIR/species/<fileKey>.webp và <fileKey>-thumb.webp),
@@ -178,6 +265,8 @@ model Observation {
   identifiedBy  String?
   preparations  String?
   place         String
+  /// Khu vực công bố thay cho toạ độ (tính từ lớp bản đồ ranh giới).
+  area          String?
   note          String?           @db.Text
   count         Int?
   lat           Float?
@@ -206,6 +295,12 @@ model Dataset {
   importedById String?
   importedBy   User?            @relation(fields: [importedById], references: [id], onDelete: SetNull)
   importedAt   DateTime         @default(now())
+  status       DatasetStatus    @default(PUBLISHED)
+  license      String?
+  reviewNote   String?          @db.Text
+  submittedAt  DateTime?
+  reviewedById String?
+  reviewedAt   DateTime?
   observations Observation[]
   surveys      TransectSurvey[]
 }
@@ -276,4 +371,80 @@ model MapPin {
   observationId String?            @unique
   observation   Observation?       @relation(fields: [observationId], references: [id])
   createdAt     DateTime           @default(now())
+}
+
+/// Đề nghị xem toạ độ gốc của loài bảo tồn (mức 2): theo từng loài, có thời hạn, người khác duyệt.
+model CoordGrant {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation("GrantRequester", fields: [userId], references: [id], onDelete: Cascade)
+  speciesId    String
+  species      Species     @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  purpose      String      @db.Text
+  status       GrantStatus @default(PENDING)
+  requestedAt  DateTime    @default(now())
+  decidedById  String?
+  decidedBy    User?       @relation("GrantDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt    DateTime?
+  decisionNote String?     @db.Text
+  expiresAt    DateTime?
+
+  @@index([userId, status])
+  @@index([speciesId])
+}
+
+/// Nhật ký mọi lượt máy chủ trả toạ độ gốc của loài được bảo vệ.
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  speciesId String?
+  count     Int      @default(0)
+  detail    String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+/// Phiếu đề xuất sửa hồ sơ loài: chuyên gia duyệt thì mới ghi vào Species.
+model SpeciesProposal {
+  id           String         @id @default(cuid())
+  speciesId    String
+  species      Species        @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User           @relation("ProposalAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// { trường: { from, to } }
+  changes      Json
+  reason       String         @db.Text
+  status       ProposalStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  decidedById  String?
+  decidedBy    User?          @relation("ProposalDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt    DateTime?
+  decisionNote String?        @db.Text
+
+  @@index([speciesId, status])
+}
+
+/// Tin bài: Nháp → (Chờ chuyên môn) → Chờ duyệt đăng → Đã đăng; có thể Trả lại hoặc Gỡ.
+model Post {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  title        String
+  summary      String?    @db.Text
+  body         String     @db.LongText
+  scientific   Boolean    @default(false)
+  status       PostStatus @default(DRAFT)
+  authorId     String
+  author       User       @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reviewedById String?
+  reviewedBy   User?      @relation("PostReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewNote   String?    @db.Text
+  publishedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([status, publishedAt])
 }
