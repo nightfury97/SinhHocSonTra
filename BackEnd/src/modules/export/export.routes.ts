@@ -3,8 +3,21 @@ import ExcelJS from 'exceljs';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticate, authorize } from '../../middleware/auth';
+import { canSeeCoords, createAuditor, levelOrDefault, loadAccess } from '../coords/access';
+import { buildDarwinCore } from './darwincore';
 
 const router = Router();
+
+/** Công khai: Darwin Core đã ẩn toạ độ loài được bảo vệ (xem darwincore.ts). */
+router.get(
+  '/darwin-core.csv',
+  asyncHandler(async (_req, res) => {
+    const { csv } = await buildDarwinCore();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="darwin-core-son-tra-${stamp()}.csv"`);
+    res.send(csv);
+  })
+);
 
 // Dữ liệu xuất ra gồm toạ độ chính xác và bản ghi chưa duyệt → chỉ ADMIN/RANGER.
 router.use(authenticate, authorize('ADMIN', 'RANGER'));
@@ -39,13 +52,15 @@ function addSheet(wb: ExcelJS.Workbook, name: string, columns: { header: string;
 router.get(
   '/database.xlsx',
   asyncHandler(async (req, res) => {
+    const access = await loadAccess(req.user);
+    const audit = createAuditor(access, 'coords.view.export');
     const [species, observations, sightings, surveys] = await Promise.all([
       prisma.species.findMany({ orderBy: [{ group: 'asc' }, { scientificName: 'asc' }], include: { _count: { select: { observations: true, images: true } } } }),
       prisma.observation.findMany({
         orderBy: [{ observedAt: 'desc' }, { createdAt: 'desc' }],
-        include: { species: { select: { name: true, scientificName: true, group: true } }, observer: { select: { name: true } }, dataset: { select: { name: true } } },
+        include: { species: { select: { id: true, name: true, scientificName: true, group: true, protectionLevel: true } }, observer: { select: { name: true } }, dataset: { select: { name: true } } },
       }),
-      prisma.transectSighting.findMany({ include: { survey: { select: { year: true, repeatDays: true, transect: { select: { code: true, lengthKm: true } } } } } }),
+      prisma.transectSighting.findMany({ include: { survey: { select: { year: true, repeatDays: true, speciesId: true, species: { select: { protectionLevel: true } }, transect: { select: { code: true, lengthKm: true } } } } } }),
       prisma.transectSurvey.findMany({ include: { transect: true, sightings: { select: { individuals: true, flagged: true } } } }),
     ]);
 
@@ -69,7 +84,7 @@ router.get(
         { k: 'Hệ toạ độ', v: 'WGS84 (vĩ độ, kinh độ thập phân); toạ độ gốc khảo sát tuyến ở UTM múi 49N' },
         { k: 'Chuẩn dữ liệu', v: 'Phân loại học và Darwin Core (xem thêm file CSV Darwin Core)' },
         { k: 'Lưu ý', v: 'Số liệu khảo sát tuyến là số đếm trực tiếp, không phải ước lượng quần thể. Điểm bị gắn cờ cần đối chiếu sổ thực địa.' },
-        { k: 'Bảo mật', v: 'File chứa toạ độ chính xác của các loài, kể cả loài nguy cấp. Không công bố công khai.' },
+        { k: 'Bảo mật', v: 'File chứa toạ độ chính xác các loài mà tài khoản xuất file được phép xem; toạ độ loài được bảo vệ khác đã bị bỏ. Mỗi lượt xuất được ghi nhật ký. Không công bố công khai.' },
       ]
     );
 
@@ -134,20 +149,24 @@ router.get(
         { header: 'Bộ dữ liệu', key: 'dataset', width: 34 },
         { header: 'Ghi chú', key: 'note', width: 40 },
       ],
-      observations.map((o) => ({
+      observations.map((o) => {
+        const ok = canSeeCoords(access, o.species.protectionLevel, o.species.id);
+        if (ok && o.lat != null) audit.note(o.species.id, o.species.protectionLevel);
+        return { o, ok };
+      }).map(({ o, ok }) => ({
         date: o.observedAt,
         name: o.species.name === o.species.scientificName ? '' : o.species.name,
         sci: o.species.scientificName,
         group: label(GROUP, o.species.group),
-        place: o.place,
-        lat: o.lat,
-        lng: o.lng,
+        place: ok ? o.place : (o.area ?? 'Không công bố'),
+        lat: ok ? o.lat : null,
+        lng: ok ? o.lng : null,
         count: o.count,
         basis: label(BASIS, o.basisOfRecord),
         who: o.observer?.name ?? o.identifiedBy ?? '',
         status: label(OBS_STATUS, o.status),
         dataset: o.dataset?.name ?? '',
-        note: o.note ?? '',
+        note: ok ? (o.note ?? '') : '',
       }))
     );
 
@@ -174,20 +193,25 @@ router.get(
         { header: 'Gắn cờ', key: 'flag', width: 8 },
         { header: 'Ghi chú', key: 'note', width: 50 },
       ],
-      sightings.map((s) => ({
+      sightings.map((s) => {
+        const level = levelOrDefault(s.survey.species?.protectionLevel);
+        const ok = canSeeCoords(access, level, s.survey.speciesId);
+        if (ok) audit.note(s.survey.speciesId, level);
+        return { s, ok };
+      }).map(({ s, ok }) => ({
         year: s.survey.year,
         transect: s.survey.transect.code,
         len: s.survey.transect.lengthKm,
         group: s.groupCode,
         n: s.individuals,
-        x: s.utmX,
-        y: s.utmY,
-        lat: s.lat,
-        lng: s.lng,
-        alt: s.altitudeM,
-        dist: s.distanceM,
-        bearing: s.bearingDeg,
-        perp: s.perpendicularDistanceM,
+        x: ok ? s.utmX : null,
+        y: ok ? s.utmY : null,
+        lat: ok ? s.lat : null,
+        lng: ok ? s.lng : null,
+        alt: ok ? s.altitudeM : null,
+        dist: ok ? s.distanceM : null,
+        bearing: ok ? s.bearingDeg : null,
+        perp: ok ? s.perpendicularDistanceM : null,
         habitat: label(HABITAT, s.habitat),
         flag: s.flagged ? 'Có' : '',
         note: s.flagNote ?? '',
@@ -232,6 +256,7 @@ router.get(
         }))
     );
 
+    await audit.flush();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="csdl-da-dang-sinh-hoc-son-tra-${stamp()}.xlsx"`);
     await wb.xlsx.write(res);
@@ -239,70 +264,14 @@ router.get(
   })
 );
 
-const csvCell = (v: unknown) => {
-  const s = v === null || v === undefined ? '' : String(v);
-  // Chống "CSV injection" khi mở bằng Excel: ô bắt đầu bằng = + - @ bị Excel hiểu là công thức.
-  const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-const DWC_BASIS = { HUMAN_OBSERVATION: 'HumanObservation', PRESERVED_SPECIMEN: 'PreservedSpecimen', MACHINE_OBSERVATION: 'MachineObservation', OTHER: 'Occurrence' } as const;
-
-/** Các bản ghi đã duyệt theo chuẩn Darwin Core (cùng cột với file nhập vào), dùng để chia sẻ/nộp GBIF. */
+/** Giữ đường dẫn cũ cho cán bộ: cùng nội dung với bản công khai (không bao giờ xuất toạ độ loài được bảo vệ). */
 router.get(
   '/occurrences.csv',
-  asyncHandler(async (req, res) => {
-    const rows = await prisma.observation.findMany({
-      where: { status: 'APPROVED', lat: { not: null }, lng: { not: null } },
-      orderBy: [{ observedAt: 'asc' }, { createdAt: 'asc' }],
-      include: { species: true, dataset: { select: { name: true, publisher: true } }, observer: { select: { name: true } } },
-    });
-    const cols = [
-      'occurrenceID', 'basisOfRecord', 'eventDate', 'year', 'month', 'day', 'scientificName', 'kingdom', 'class', 'order', 'family', 'genus',
-      'specificEpithet', 'taxonRank', 'scientificNameAuthorship', 'identifiedBy', 'decimalLatitude', 'decimalLongitude', 'geodeticDatum', 'country',
-      'countryCode', 'stateProvince', 'locality', 'individualCount', 'preparations', 'datasetName', 'institutionCode',
-    ];
-    const lines = [cols.join(',')];
-    for (const o of rows) {
-      const d = o.observedAt;
-      const [, epithet = ''] = o.species.scientificName.split(/\s+/);
-      lines.push(
-        [
-          o.externalId ?? o.id,
-          DWC_BASIS[o.basisOfRecord],
-          d.toISOString().slice(0, 10),
-          d.getUTCFullYear(),
-          d.getUTCMonth() + 1,
-          d.getUTCDate(),
-          o.species.scientificName,
-          o.species.group === 'PLANT' ? 'Plantae' : 'Animalia',
-          o.species.taxonClass,
-          o.species.taxonOrder,
-          o.species.family,
-          o.species.genus ?? o.species.scientificName.split(/\s+/)[0],
-          epithet,
-          'species',
-          o.species.authorship,
-          o.identifiedBy ?? o.observer?.name,
-          o.lat,
-          o.lng,
-          'WGS84',
-          'Vietnam',
-          'VN',
-          'Da Nang',
-          o.place,
-          o.count,
-          o.preparations,
-          o.dataset?.name,
-          o.dataset?.publisher,
-        ]
-          .map(csvCell)
-          .join(',')
-      );
-    }
+  asyncHandler(async (_req, res) => {
+    const { csv } = await buildDarwinCore();
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="darwin-core-occurrences-${stamp()}.csv"`);
-    res.send('﻿' + lines.join('\r\n') + '\r\n');
+    res.send(csv);
   })
 );
 

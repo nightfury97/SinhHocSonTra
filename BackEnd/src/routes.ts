@@ -10,6 +10,7 @@ import datasetsRoutes from './modules/datasets/datasets.routes';
 import surveysRoutes from './modules/surveys/surveys.routes';
 import chatRoutes from './modules/chat/chat.routes';
 import exportRoutes from './modules/export/export.routes';
+import coordsRoutes from './modules/coords/coords.routes';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/datasets', datasetsRoutes);
 router.use('/surveys', surveysRoutes);
 router.use('/export', exportRoutes);
 router.use('/chat', chatRoutes);
+router.use('/coords', coordsRoutes);
 
 export default router;

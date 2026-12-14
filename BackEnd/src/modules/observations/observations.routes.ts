@@ -5,6 +5,7 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateBody } from '../../middleware/validate';
 import { authenticate, authorize } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
+import { canSeeCoords, createAuditor, loadAccess, type ViewerAccess } from '../coords/access';
 import { BASIS_OF_RECORD, OBSERVATION_STATUSES, parseEnumParam, parseIntParam, parsePaging } from '../../utils/enums';
 
 const router = Router();
@@ -18,6 +19,18 @@ const observationSchema = z.object({
   lng: z.number().optional(),
   observedAt: z.coerce.date().optional(),
 });
+
+/** Bỏ toạ độ gốc nếu người xem không có quyền với loài này; vẫn giữ `area` để biết khu vực. */
+function redact<T extends { lat: number | null; lng: number | null; speciesId: string; place: string; species?: { protectionLevel: number } | null }>(
+  o: T, access: ViewerAccess, audit: ReturnType<typeof createAuditor>
+) {
+  const level = o.species?.protectionLevel ?? 2;
+  if (canSeeCoords(access, level, o.speciesId)) {
+    if (o.lat != null) audit.note(o.speciesId, level);
+    return { ...o, coordsWithheld: false };
+  }
+  return { ...o, lat: null, lng: null, note: null, place: (o as { area?: string | null }).area ?? 'Không công bố', coordsWithheld: true };
+}
 
 const reviewSchema = z.object({
   status: z.enum(['APPROVED', 'REJECTED']),
@@ -44,7 +57,7 @@ router.get(
       prisma.observation.findMany({
         where,
         include: {
-          species: { select: { id: true, name: true, scientificName: true, tag: true, group: true } },
+          species: { select: { id: true, name: true, scientificName: true, tag: true, group: true, protectionLevel: true } },
           observer: { select: { id: true, name: true } },
           dataset: { select: { id: true, code: true, name: true } },
         },
@@ -55,7 +68,11 @@ router.get(
       prisma.observation.count({ where }),
     ]);
 
-    res.json({ items, total, page, pageSize });
+    const access = await loadAccess(req.user);
+    const audit = createAuditor(access, 'coords.view.observations');
+    const safe = items.map((o) => redact(o, access, audit));
+    await audit.flush();
+    res.json({ items: safe, total, page, pageSize });
   })
 );
 
@@ -68,7 +85,11 @@ router.get(
       include: { species: true, observer: { select: { id: true, name: true } }, dataset: true },
     });
     if (!observation) throw ApiError.notFound('Observation not found');
-    res.json(observation);
+    const access = await loadAccess(req.user);
+    const audit = createAuditor(access, 'coords.view.observation');
+    const safe = redact(observation, access, audit);
+    await audit.flush();
+    res.json(safe);
   })
 );
 

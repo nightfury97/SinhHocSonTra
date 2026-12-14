@@ -26,6 +26,20 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+/** Như authenticate nhưng không bắt buộc: khách vẫn qua, token hỏng coi như khách. */
+export function optionalAuthenticate(req: Request, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    try {
+      const payload = verifyToken(header.slice('Bearer '.length));
+      req.user = { id: payload.sub, role: payload.role };
+    } catch {
+      /* coi như khách */
+    }
+  }
+  next();
+}
+
 export function authorize(...roles: Role[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) return next(ApiError.unauthorized());

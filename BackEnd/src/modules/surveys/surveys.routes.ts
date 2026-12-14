@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateBody } from '../../middleware/validate';
-import { authenticate, authorize } from '../../middleware/auth';
+import { authenticate, authorize, optionalAuthenticate } from '../../middleware/auth';
+import { canSeeCoords, createAuditor, levelOrDefault, loadAccess } from '../coords/access';
 import { ApiError } from '../../utils/ApiError';
 import { parseIntParam } from '../../utils/enums';
 import { utmToLatLng } from '../../utils/utm';
@@ -64,18 +65,37 @@ router.get(
 
 router.get(
   '/sightings',
+  optionalAuthenticate,
   asyncHandler(async (req, res) => {
     const year = parseIntParam(req.query.year, 'year');
     const { transect, flagged } = req.query as Record<string, string | undefined>;
+    const access = await loadAccess(req.user);
+    const audit = createAuditor(access, 'coords.view.sightings');
     const sightings = await prisma.transectSighting.findMany({
       where: {
         flagged: flagged === undefined ? undefined : flagged === 'true',
-        survey: { year, transect: transect ? { code: transect } : undefined },
+        survey: { year, transect: transect ? { code: transect } : undefined, OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' } }] },
       },
-      include: { survey: { select: { year: true, speciesId: true, transect: { select: { code: true, lengthKm: true } } } } },
+      include: {
+        survey: { select: { year: true, speciesId: true, species: { select: { protectionLevel: true } }, transect: { select: { code: true, lengthKm: true } } } },
+      },
       orderBy: [{ surveyId: 'asc' }, { groupCode: 'asc' }],
     });
-    res.json(sightings);
+    // Đàn gặp trên tuyến của loài được bảo vệ: bỏ toạ độ (lat/lng, UTM, khoảng cách, hướng), giữ số liệu đếm.
+    const out = sightings.map(({ survey: { species, ...survey }, ...s }) => {
+      const level = levelOrDefault(species?.protectionLevel);
+      const ok = canSeeCoords(access, level, survey.speciesId);
+      if (ok) {
+        audit.note(survey.speciesId, level);
+        return { ...s, survey, coordsWithheld: false };
+      }
+      return {
+        ...s, survey, coordsWithheld: true,
+        utmX: null, utmY: null, lat: null, lng: null, altitudeM: null, distanceM: null, bearingDeg: null, perpendicularDistanceM: null,
+      };
+    });
+    await audit.flush();
+    res.json(out);
   })
 );
 
