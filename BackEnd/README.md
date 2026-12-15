@@ -1,4 +1,4 @@
-# Quản lý đa dạng sinh học Sơn Trà — Backend
+# Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến — Backend
 
 TypeScript + Express + Prisma (MySQL) API for the Sơn Trà online biodiversity management system (Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến).
 

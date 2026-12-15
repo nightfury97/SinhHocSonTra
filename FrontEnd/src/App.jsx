@@ -94,7 +94,7 @@ export default function App() {
                 <img src="./img/logo-sontra.png" alt="" width="54" height="38" />
                 <span>
                   <small>Phường Sơn Trà · Đà Nẵng</small>
-                  <b>Cơ sở dữ liệu Đa dạng sinh học Sơn Trà</b>
+                  <b>Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến</b>
                 </span>
               </Link>
             </div>
@@ -121,7 +121,7 @@ export default function App() {
         {!EMBED && (
           <footer className="site-foot">
             <div className="wrap">
-              <b>Cơ sở dữ liệu Đa dạng sinh học bán đảo Sơn Trà</b>
+              <b>Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến</b>
               <p>Dữ liệu công khai phục vụ tra cứu, giáo dục và bảo tồn. Vị trí các loài nhạy cảm có thể được giữ kín.</p>
               <a href="https://sontra.danang.gov.vn/">← Trang thông tin điện tử Phường Sơn Trà</a>
             </div>
