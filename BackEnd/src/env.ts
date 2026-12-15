@@ -7,6 +7,8 @@ function required(name: string): string {
   return value;
 }
 
+const s3Endpoint = process.env.S3_ENDPOINT?.trim();
+
 export const env = {
   port: Number(process.env.PORT ?? 7000),
   databaseUrl: required('DATABASE_URL'),
@@ -18,4 +20,15 @@ export const env = {
   ollamaUrl: (process.env.OLLAMA_URL ?? 'http://localhost:11434').replace(/\/+$/, ''),
   ollamaModel: process.env.OLLAMA_MODEL ?? 'qwen2.5:7b',
   uploadDir: path.resolve(process.env.UPLOAD_DIR ?? 'uploads'),
+  // MinIO/S3 lưu ảnh loài (đặt S3_ENDPOINT để bật). Khoá truy cập chỉ đặt trong biến môi trường của nơi triển khai, không commit.
+  s3: s3Endpoint
+    ? {
+        endpoint: s3Endpoint,
+        bucket: required('S3_BUCKET'),
+        accessKey: required('S3_ACCESS_KEY'),
+        secretKey: required('S3_SECRET_KEY'),
+        region: process.env.S3_REGION ?? 'us-east-1',
+        prefix: (process.env.S3_PREFIX ?? '').replace(/^\/+|\/+$/g, '').replace(/^(.+)$/, '$1/'),
+      }
+    : null,
 };

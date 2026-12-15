@@ -1,13 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, rm } from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
 import type { Prisma, PrismaClient, SpeciesImage } from '@prisma/client';
-import { env } from '../../env';
+import { storage } from '../../lib/storage';
 import { ApiError } from '../../utils/ApiError';
 import { slugify } from '../datasets/importers/taxonomy';
 
-export const SPECIES_MEDIA_DIR = path.join(env.uploadDir, 'species');
+const KEY_DIR = 'species'; // tiền tố khoá trong kho lưu trữ (thư mục uploads/species hoặc bucket)
 export const MEDIA_URL_PREFIX = '/api/media/species';
 const ACCEPTED = new Set(['jpeg', 'png', 'webp', 'tiff', 'avif']);
 const MAX_EDGE = 2000;
@@ -50,34 +48,30 @@ export async function storeImage(buffer: Buffer, slug: string) {
     throw ApiError.badRequest(`Định dạng ${meta.format ?? 'không rõ'} chưa hỗ trợ — dùng JPEG, PNG hoặc WebP.`);
   }
 
-  await mkdir(SPECIES_MEDIA_DIR, { recursive: true });
   const fileKey = `${slugify(slug).slice(0, 60) || 'species'}-${randomBytes(6).toString('hex')}`;
-  const full = path.join(SPECIES_MEDIA_DIR, `${fileKey}.webp`);
-  const thumb = path.join(SPECIES_MEDIA_DIR, `${fileKey}-thumb.webp`);
 
   try {
-    const info = await sharp(buffer)
+    const full = await sharp(buffer)
       .rotate()
       .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
-      .toFile(full);
-    await sharp(buffer)
+      .toBuffer({ resolveWithObject: true });
+    const thumb = await sharp(buffer)
       .rotate()
       .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: 'cover', position: sharp.strategy.attention })
       .webp({ quality: 78 })
-      .toFile(thumb);
-    return { fileKey, width: info.width, height: info.height };
+      .toBuffer();
+    await storage.put(`${KEY_DIR}/${fileKey}.webp`, full.data, 'image/webp');
+    await storage.put(`${KEY_DIR}/${fileKey}-thumb.webp`, thumb, 'image/webp');
+    return { fileKey, width: full.info.width, height: full.info.height };
   } catch (err) {
-    await removeImageFiles(fileKey);
+    await removeImageFiles(fileKey).catch(() => undefined);
     throw err;
   }
 }
 
 export async function removeImageFiles(fileKey: string) {
-  await Promise.all([
-    rm(path.join(SPECIES_MEDIA_DIR, `${fileKey}.webp`), { force: true }),
-    rm(path.join(SPECIES_MEDIA_DIR, `${fileKey}-thumb.webp`), { force: true }),
-  ]);
+  await Promise.all([storage.remove(`${KEY_DIR}/${fileKey}.webp`), storage.remove(`${KEY_DIR}/${fileKey}-thumb.webp`)]);
 }
 
 /** Thêm ảnh cho loài; ảnh đầu tiên tự thành ảnh đại diện. */

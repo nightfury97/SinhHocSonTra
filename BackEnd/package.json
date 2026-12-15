@@ -19,6 +19,7 @@
     "import:names": "ts-node --transpile-only src/scripts/importNames.ts",
     "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
     "fetch:images": "ts-node --transpile-only src/scripts/fetchOpenImages.ts",
+    "upload:media": "ts-node --transpile-only src/scripts/uploadMedia.ts",
     "import:images": "ts-node --transpile-only src/scripts/importImages.ts",
     "postinstall": "prisma generate"
   },
@@ -26,6 +27,7 @@
     "seed": "ts-node prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1190.0",
     "@prisma/client": "^5.20.0",
     "@types/compression": "^1.8.1",
     "bcryptjs": "^2.4.3",
