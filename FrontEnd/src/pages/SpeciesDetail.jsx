@@ -131,7 +131,9 @@ export default function SpeciesDetail() {
                 {s.fisheries && <><dt>Thuỷ sản nguy cấp</dt><dd>{s.fisheries}</dd></>}
               </dl>
               <div className="act" style={{ marginTop: 12 }}>
-                <Link className="btn alt" to={`/ban-do?species=${s.id}`}>Xem nơi ghi nhận ({s._count?.observations ?? 0})</Link>
+                {(s._count?.observations ?? 0) > 0
+                  ? <Link className="btn alt" to={`/ban-do?species=${s.id}`}>Xem nơi ghi nhận ({s._count.observations})</Link>
+                  : <span className="muted">Chưa có điểm ghi nhận công khai trên bản đồ.</span>}
                 {user && s.protectionLevel === 2 && <CoordRequest s={s} />}
                 {isStaff(user) && <button type="button" className="btn alt" onClick={() => setPropose((v) => !v)}>Đề xuất sửa hồ sơ</button>}
               </div>

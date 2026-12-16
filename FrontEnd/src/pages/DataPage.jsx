@@ -4,6 +4,7 @@ import { Async, BarList, Columns, PageHead } from '../ui.jsx';
 import { GROUPS, STATUS } from '../taxa.js';
 
 const MONTHS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+const STATUS_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD', 'NE', 'HERITAGE'];
 const LEVEL = { GOOD: 'Tốt', GOOD_2: 'Khá tốt', FAIR: 'Trung bình', POOR: 'Kém' };
 
 export default function DataPage() {
@@ -31,7 +32,7 @@ export default function DataPage() {
             </section>
             <section className="card pad">
               <h2>Số loài theo mức bảo tồn</h2>
-              <BarList rows={c.speciesByStatus.map((s) => ({ label: s.status === 'HERITAGE' ? 'Cây di sản' : `${s.status} · ${STATUS[s.status]?.label || ''}`, value: s.count, color: STATUS[s.status]?.threatened ? 'var(--red)' : undefined }))} />
+              <BarList rows={[...c.speciesByStatus].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)).map((s) => ({ label: s.status === 'HERITAGE' ? 'Cây di sản' : `${s.status} · ${STATUS[s.status]?.label || ''}`, value: s.count, color: STATUS[s.status]?.threatened ? 'var(--red)' : undefined }))} />
             </section>
             <section className="card pad">
               <h2>Các họ nhiều loài nhất</h2>
@@ -47,7 +48,7 @@ export default function DataPage() {
         <Async res={sets}>{(list) => list.length > 0 && (
           <div className="table-wrap"><table>
             <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Giấy phép</th><th>Bản ghi</th></tr></thead>
-            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d.license || 'Chưa ghi'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
+            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d.license || 'Chưa có thông tin'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
           </table></div>
         )}</Async>
       </section>
@@ -58,7 +59,7 @@ export default function DataPage() {
             <table>
               <thead><tr><th>Trạm</th><th>Loại</th><th>Chỉ số</th><th>Đánh giá</th></tr></thead>
               <tbody>{list.map((s) => (
-                <tr key={s.id}><td>{s.name}</td><td>{{ WATER: 'Nước', AIR: 'Không khí', SOIL: 'Đất' }[s.type] || s.type}</td><td>{s.metric}</td><td>{s.rating} · {LEVEL[s.level] || s.level}</td></tr>
+                <tr key={s.id}><td>{s.name}</td><td>{{ WATER: 'Nước', AIR: 'Không khí', SOIL: 'Đất' }[s.type] || s.type}</td><td>{s.metric}</td><td>{LEVEL[s.level] || s.level} ({s.rating} điểm)</td></tr>
               ))}</tbody>
             </table>
           </div>

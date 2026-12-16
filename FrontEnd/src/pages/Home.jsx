@@ -36,7 +36,9 @@ export default function Home() {
             <div><b>{fmtNum(s.totalSpecies)}</b><span>loài trong danh lục</span></div>
             <div><b className="warn">{fmtNum(s.threatenedSpecies)}</b><span>loài bị đe doạ (VU, EN, CR)</span></div>
             <div><b>{fmtNum(s.observations?.approved)}</b><span>ghi nhận đã xác thực</span></div>
-            <div><b>{fmtNum(s.observationsThisMonth)}</b><span>ghi nhận trong tháng này</span></div>
+            {s.observationsThisMonth > 0
+              ? <div><b>{fmtNum(s.observationsThisMonth)}</b><span>ghi nhận trong tháng này</span></div>
+              : <div><b>{recent.data?.[0] ? fmtDate(recent.data[0].observedAt) : '—'}</b><span>ngày có ghi nhận mới nhất</span></div>}
           </>
         )}</Async>
       </section>
@@ -55,14 +57,14 @@ export default function Home() {
       <section>
         <div className="sec-head"><h2>Gương mặt Sơn Trà</h2><Link to="/loai">Xem toàn bộ danh lục →</Link></div>
         <Async res={featured}>{(list) => (
-          list.length ? <div className="grid">{list.slice(0, 4).map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
+          list.length ? <div className="grid four">{[...list].sort((a, b) => !!b.primaryImage - !!a.primaryImage).slice(0, 4).map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
             : <p className="muted">Chưa có loài tiêu biểu.</p>
         )}</Async>
       </section>
 
       <div className="g2">
         <section className="card pad">
-          <div className="sec-head"><h2>Ghi nhận gần đây</h2><Link to="/ban-do">Xem bản đồ →</Link></div>
+          <div className="sec-head"><h2>Ghi nhận mới nhất</h2><Link to="/ban-do">Xem bản đồ →</Link></div>
           <Async res={recent}>{(list) => (
             <ul className="feed">
               {list.map((o) => (

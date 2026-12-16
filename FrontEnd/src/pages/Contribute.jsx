@@ -85,7 +85,20 @@ export default function Contribute() {
   return (
     <>
       <PageHead title="Gửi ghi nhận" lead="Gặp một loài ở Sơn Trà? Chia sẻ để góp phần theo dõi đa dạng sinh học. Vui lòng không tiếp cận, quấy nhiễu hay thu bắt loài." />
-      {!ready ? null : !user ? <LoginForm /> : (
+      {!ready ? null : !user ? (
+        <div className="g2">
+          <section className="card pad">
+            <h2>Cách gửi ghi nhận</h2>
+            <ol className="steps">
+              <li><b>Đăng nhập</b> bằng tài khoản do quản trị viên cấp (cán bộ, cộng tác viên).</li>
+              <li><b>Điền thông tin</b>: loài, địa điểm, ngày quan sát, số cá thể; có thể lấy vị trí hiện tại từ điện thoại.</li>
+              <li><b>Chờ xác thực</b>: cán bộ chuyên môn kiểm tra, ghi nhận hợp lệ mới hiện công khai. Vị trí loài nhạy cảm luôn được giữ kín.</li>
+            </ol>
+            <p className="note">Chưa có tài khoản? Liên hệ đơn vị quản lý để được cấp quyền cộng tác viên.</p>
+          </section>
+          <LoginForm />
+        </div>
+      ) : (
         <div className="g2">
           <ObsForm onDone={() => setVersion((v) => v + 1)} />
           <Mine version={version} />
