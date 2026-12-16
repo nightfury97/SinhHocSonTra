@@ -420,6 +420,11 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .obs-edit{grid-column:1/-1;padding:14px;background:var(--sky);border-radius:10px;display:grid;gap:10px}.obs-edit h4{margin:6px 0 0;font-size:.95rem;color:var(--blue2,#3e6fae)}.obs-edit textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.ph-rm{display:inline-grid;gap:4px;justify-items:center}
 
 .rec-code{font-size:13px;color:var(--mute)}.rec-code code{background:#eef3f9;padding:1px 6px;border-radius:5px;color:var(--ink);user-select:all}
+/* Danh sách ghi nhận quản trị: nút xếp hàng ngang, form sửa chiếm cả dòng */
+.feed li>.obs-act{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.feed li>.obs-act .btn{width:auto;min-width:84px}
+.feed li>form.obs-edit{flex:1 1 100%;width:100%;order:10;margin-top:6px}
+.rec-code code{word-break:break-all}
 
 /* Danh lục: bộ lọc một cột bên trái, danh sách ảnh bên phải */
 .list-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
