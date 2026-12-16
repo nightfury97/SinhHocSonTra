@@ -153,12 +153,8 @@ export default function SpeciesDetail() {
           <div className="d-top">
             <div className="gallery">
               <div className="g-main" style={{ '--c': GROUP[s.group]?.color }}>
-<<<<<<< Updated upstream
                 {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <img className="noimg" src={NO_IMAGE} alt="Chưa có ảnh" />}
-=======
-                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <span aria-hidden="true">{s.tag}</span>}
                 {cur?.credit && <span className="img-credit">© {cur.credit}</span>}
->>>>>>> Stashed changes
               </div>
               {cur && <p className="cap">{cur.caption} <small>Nguồn ảnh: {cur.credit || 'chưa ghi tác giả'} · CSDL Darwin Core Sơn Trà</small></p>}
               {imgs.length > 1 && (

@@ -85,12 +85,8 @@ export function SpeciesCard({ s }) {
   return (
     <Link to={`/loai/${s.id}`} className="card sp-card">
       <div className="sp-img" style={{ '--c': g?.color }}>
-<<<<<<< Updated upstream
         {img ? <img src={mediaUrl(img.thumbUrl)} alt={s.name} loading="lazy" /> : <img className="noimg" src={NO_IMAGE} alt={`${s.name}: chưa có ảnh`} loading="lazy" />}
-=======
-        {img ? <img src={mediaUrl(img.thumbUrl)} alt={s.name} loading="lazy" /> : <span aria-hidden="true">{s.tag}</span>}
         {img?.credit && <span className="img-credit">© {img.credit}</span>}
->>>>>>> Stashed changes
       </div>
       <div className="sp-body">
         <h3>{s.name}</h3>
