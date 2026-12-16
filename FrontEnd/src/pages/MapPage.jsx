@@ -12,8 +12,9 @@ const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL || 'https://map.qk4.baga.vn
 const CENTER = [108.272, 16.118];
 const BBOX = { lat: [15.95, 16.25], lng: [108.05, 108.45] };
 
-// Lớp GeoJSON do máy chủ phát (BackEnd/data/geo). Ranh giới, đồng mức, khu ngắm loài còn là dữ liệu minh hoạ.
-const LAYERS = [
+// Lớp GeoJSON do máy chủ phát (BackEnd/data/geo). Nguồn là gói bàn giao (minh hoạ, chưa xác minh) nên MẶC ĐỊNH KHÔNG hiển thị:
+// bản đồ chỉ vẽ dữ liệu thật (điểm ghi nhận từ File Data). Khi một lớp đã được Hạt Kiểm lâm / GreenViet xác nhận, thêm `verified: true`.
+const ALL_LAYERS = [
   { id: 'ranh-gioi-kbt', label: 'Ranh giới khu bảo tồn (minh hoạ)', on: true, kind: 'line', color: '#4a9a5c', dash: [3, 2] },
   { id: 'phan-khu-nghiem-ngat', label: 'Phân khu bảo vệ nghiêm ngặt (minh hoạ)', on: false, kind: 'fill', color: '#c8574f' },
   { id: 'duong-dong-muc', label: 'Đường đồng mức (minh hoạ)', on: false, kind: 'line', color: '#a98f6a' },
@@ -23,6 +24,7 @@ const LAYERS = [
   { id: 'diem-ran', label: 'Điểm rạn san hô', on: false, kind: 'circle', color: '#e07a6d' },
   { id: 'dia-danh', label: 'Địa danh', on: false, kind: 'circle', color: '#6b7c8e' },
 ];
+const LAYERS = ALL_LAYERS.filter((l) => l.verified);
 const OPACITY_PROP = { line: 'line-opacity', fill: 'fill-opacity', circle: 'circle-opacity' };
 const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
@@ -86,6 +88,13 @@ export default function MapPage() {
   const res = useApi('/map/observations', { group, speciesId, year });
   const years = useMemo(() => Array.from({ length: new Date().getFullYear() - 2004 }, (_, i) => new Date().getFullYear() - i), []);
   const points = res.data?.points;
+  // Nhóm / loài thật sự có điểm ghi nhận (không phụ thuộc bộ lọc đang chọn) — để bộ lọc, chú giải và ô tìm chỉ nêu những gì có trên bản đồ.
+  const all = useApi('/map/observations');
+  const present = useMemo(() => {
+    const pts = all.data?.points;
+    return pts ? { groups: new Set(pts.map((p) => p.species.group)), species: new Set(pts.map((p) => p.species.id)) } : null;
+  }, [all.data]);
+  const shownGroups = present ? GROUPS.filter((g) => present.groups.has(g.value)) : GROUPS;
   const withheld = res.data?.withheld;
 
   const el = useRef(null);
@@ -230,7 +239,7 @@ export default function MapPage() {
       if (f.geometry?.type === 'Point' && fold(f.properties?.ten).includes(k)) found.push({ label: f.properties.ten, sub: l.label, center: f.geometry.coordinates });
     }
     let sps = [];
-    try { sps = (await api('/species', { q: t })).slice(0, 6); } catch { /* bỏ qua */ }
+    try { sps = (await api('/species', { q: t })).filter((x) => !present || present.species.has(x.id)).slice(0, 6); } catch { /* bỏ qua */ }
     setHits([...found.slice(0, 6), ...sps.map((s) => ({ label: s.name, sub: s.scientificName, species: s.id }))]);
     if (!found.length && !sps.length) setHits([{ label: 'Không tìm thấy', none: true }]);
   };
@@ -251,7 +260,7 @@ export default function MapPage() {
         <label>Nhóm
           <select value={group} onChange={(e) => set('group', e.target.value)}>
             <option value="">Tất cả</option>
-            {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+            {shownGroups.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
           </select>
         </label>
         <label>Năm
@@ -295,7 +304,7 @@ export default function MapPage() {
         </div>
       </div>
       <div className="g2">
-        <section className="card pad">
+        {LAYERS.length > 0 && <section className="card pad">
           <h2>Lớp bản đồ</h2>
           <div className="layer-list">
             {LAYERS.map((l) => (
@@ -307,10 +316,10 @@ export default function MapPage() {
             ))}
           </div>
           <p className="note">Lớp có chữ "minh hoạ" chưa phải ranh giới chính thức, đang chờ Hạt Kiểm lâm xác nhận. Đường bờ, đường giao thông: © OpenStreetMap contributors.</p>
-        </section>
+        </section>}
         <section className="card pad">
           <h2>Chú giải</h2>
-          <ul className="legend">{GROUPS.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
+          <ul className="legend">{shownGroups.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
           {withheld?.total > 0 && (
             <p className="notice" style={{ marginTop: 12 }}>
               {withheld.total.toLocaleString('vi-VN')} ghi nhận của các loài được bảo vệ không hiển thị vị trí để tránh bị săn bắt
