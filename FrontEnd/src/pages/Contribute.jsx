@@ -6,6 +6,7 @@ import { useAuth } from '../auth.jsx';
 import { LoginForm } from './Login.jsx';
 import { Async, PageHead } from '../ui.jsx';
 import { BASIS, fmtDate } from '../taxa.js';
+import SpeciesPicker from './SpeciesPicker.jsx';
 
 const OBS = { PENDING: ['Chờ duyệt', 'st-amber'], APPROVED: ['Đã duyệt', 'st-green'], REJECTED: ['Bị từ chối', 'st-red'] };
 
@@ -29,7 +30,7 @@ async function sendItem(item) {
 
 function ObsForm({ userId, onDone }) {
   const species = useApi('/species');
-  const empty = { speciesId: '', place: '', count: '', lat: '', lng: '', observedAt: new Date().toISOString().slice(0, 10), note: '' };
+  const empty = { sp: {}, place: '', count: '', lat: '', lng: '', observedAt: new Date().toISOString().slice(0, 10), note: '' };
   const [f, setF] = useState(empty);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState(false);
@@ -46,11 +47,13 @@ function ObsForm({ userId, onDone }) {
 
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr(''); setOk(false);
-    const body = { speciesId: f.speciesId, place: f.place.trim(), observedAt: f.observedAt };
+    if (!f.sp.speciesId && !f.sp.unlisted?.name?.trim()) { setBusy(false); setErr('Hãy chọn loài trong danh sách, hoặc chọn “Loài chưa có trong danh lục” và nhập tên.'); return; }
+    const body = { place: f.place.trim(), observedAt: f.observedAt };
+    if (f.sp.speciesId) body.speciesId = f.sp.speciesId; else body.unlisted = { name: f.sp.unlisted.name.trim(), group: f.sp.unlisted.group };
     if (f.count) body.count = Number(f.count);
     if (f.lat !== '' && f.lng !== '') { body.lat = Number(f.lat); body.lng = Number(f.lng); }
     if (f.note.trim()) body.note = f.note.trim();
-    const item = { key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, userId, createdAt: Date.now(), body, photos: photos.map((p) => p.blob), label: { place: body.place, speciesId: body.speciesId, observedAt: body.observedAt } };
+    const item = { key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, userId, createdAt: Date.now(), body, photos: photos.map((p) => p.blob), label: { place: body.place, observedAt: body.observedAt } };
     try {
       await sendItem(item);
       setOk(true); setQueued(false); setF(empty); setPhotos([]); onDone();
@@ -71,14 +74,7 @@ function ObsForm({ userId, onDone }) {
   return (
     <form className="card pad form" onSubmit={submit}>
       <h2>Gửi ghi nhận mới</h2>
-      <Async res={species}>{(list) => (
-        <label>Loài
-          <select required value={f.speciesId} onChange={up('speciesId')}>
-            <option value="">— Chọn loài —</option>
-            {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.scientificName})</option>)}
-          </select>
-        </label>
-      )}</Async>
+      <Async res={species}>{(list) => <SpeciesPicker list={list} value={f.sp} onChange={(sp) => setF((x) => ({ ...x, sp }))} />}</Async>
       <label>Địa điểm<input required value={f.place} onChange={up('place')} placeholder="VD: Đường Hải Đăng, gần Bãi Bụt" /></label>
       <div className="two">
         <label>Ngày quan sát<input type="date" required max={new Date().toISOString().slice(0, 10)} value={f.observedAt} onChange={up('observedAt')} /></label>
@@ -141,7 +137,7 @@ function Mine({ userId, version, onChanged }) {
           <b>{queue.length} ghi nhận chưa gửi</b> — đang lưu trên máy này.{' '}
           <button type="button" className="btn sm" disabled={sending} onClick={flush}>{sending ? 'Đang gửi…' : 'Gửi lại'}</button>
           <ul className="feed">{queue.map((q) => (
-            <li key={q.key}><div><b>{spName(q.body.speciesId)}</b><span>{q.body.place}{q.photos.length ? ` · ${q.photos.length} ảnh chờ tải` : ''}</span></div><time>{fmtDate(q.body.observedAt)}</time><span className="badge st-grey">Chưa gửi</span></li>
+            <li key={q.key}><div><b>{q.body.unlisted ? `${q.body.unlisted.name} (chưa có trong danh lục)` : spName(q.body.speciesId)}</b><span>{q.body.place}{q.photos.length ? ` · ${q.photos.length} ảnh chờ tải` : ''}</span></div><time>{fmtDate(q.body.observedAt)}</time><span className="badge st-grey">Chưa gửi</span></li>
           ))}</ul>
         </div>
       )}
