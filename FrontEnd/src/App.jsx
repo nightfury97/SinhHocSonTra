@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Navigate, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
 import SpeciesList from './pages/SpeciesList.jsx';
@@ -7,7 +7,6 @@ import SpeciesDetail from './pages/SpeciesDetail.jsx';
 const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
 import DataPage from './pages/DataPage.jsx';
 import Library from './pages/Library.jsx';
-const About = lazy(() => import('./pages/About.jsx')); // trang giới thiệu nhiều ảnh/hiệu ứng: tải riêng
 import Contribute from './pages/Contribute.jsx';
 import Visit from './pages/Visit.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
@@ -25,7 +24,6 @@ const EMBED = IN_FRAME || new URLSearchParams(window.location.search).get('embed
 
 const NAV = [
   ['/', 'Trang chủ', true],
-  ['/gioi-thieu', 'Giới thiệu'],
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
   ['/tham-quan', 'Tham quan'],
@@ -177,7 +175,7 @@ export default function App() {
         <main className="wrap" id="main">
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/gioi-thieu" element={<Suspense fallback={<div className="state">Đang tải…</div>}><About /></Suspense>} />
+            <Route path="/gioi-thieu" element={<Navigate to="/" replace />} />
             <Route path="/loai" element={<SpeciesList />} />
             <Route path="/loai/:id" element={<SpeciesDetail />} />
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
