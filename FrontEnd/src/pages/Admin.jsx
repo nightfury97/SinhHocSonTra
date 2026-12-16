@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { HS_TABS } from './Manage.jsx';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { Async, Empty, Ico, PageHead } from '../ui.jsx';
-import { POST_STATUS, USER_ROLE, fmtDate, fmtNum } from '../taxa.js';
+import { POST_STATUS, USER_ROLE, fmtDate, fmtNum, isStaff } from '../taxa.js';
 import { mediaUrl } from '../api.js';
 import { Markdown } from '../markdown.jsx';
 import PostEditor from './PostEditor.jsx';
@@ -47,7 +48,7 @@ function Overview({ goNews }) {
               </ul>
               <div className="act">
                 <button type="button" className="btn" onClick={goNews}>Xử lý tin bài</button>
-                <Link className="btn alt" to="/quan-ly">Bàn làm việc chuyên môn</Link>
+                <Link className="btn alt" to="/quan-tri?tab=hs-data">Xử lý hồ sơ</Link>
               </div>
             </section>
             <section className="card pad">
@@ -414,6 +415,7 @@ function Phenology() {
 
 // Nhóm theo mục đích: giám sát hệ thống · nội dung và dữ liệu · tài khoản.
 const TAB_GROUPS = [
+  ['Xử lý hồ sơ', HS_TABS.map(([k, l]) => [k, l])],
   ['Giám sát', [['over', 'Tổng quan'], ['qa', 'Chất lượng dữ liệu'], ['sys', 'Hệ thống']]],
   ['Nội dung và dữ liệu', [['news', 'Tin tức'], ['data', 'Danh mục dữ liệu'], ['phen', 'Mùa vụ gợi ý']]],
   ['Người dùng', [['users', 'Tài khoản']]],
@@ -422,29 +424,36 @@ const TAB_GROUPS = [
 export default function Admin() {
   const { user, ready } = useAuth();
   const [sp, setSp] = useSearchParams();
-  const tab = TAB_GROUPS.some(([, t]) => t.some(([k]) => k === sp.get('tab'))) ? sp.get('tab') : 'over';
-  const setTab = (k) => setSp(k === 'over' ? {} : { tab: k }, { replace: true });
   if (!ready) return null;
   if (!user) return <Navigate to="/dang-nhap" replace />;
-  if (user.role !== 'ADMIN') return <Navigate to="/" replace />;
+  const admin = user.role === 'ADMIN';
+  if (!isStaff(user)) return <Navigate to="/" replace />;
+  // Cán bộ không phải quản trị chỉ thấy nhóm "Xử lý hồ sơ".
+  const groups = admin ? TAB_GROUPS : TAB_GROUPS.filter(([g]) => g === 'Xử lý hồ sơ');
+  const first = groups[0][1][0][0];
+  const defTab = admin ? 'over' : first;
+  const tab = groups.some(([, t]) => t.some(([k]) => k === sp.get('tab'))) ? sp.get('tab') : defTab;
+  const setTab = (k) => setSp(k === defTab ? {} : { tab: k }, { replace: true });
+  const Hs = HS_TABS.find((t) => t[0] === tab)?.[2];
   return (
     <>
-      <PageHead title="Quản trị hệ thống" lead={`Xin chào ${user.name}. Cấu hình và giám sát toàn hệ thống: tài khoản, danh mục dữ liệu, chất lượng dữ liệu. Chỉ tài khoản quản trị thấy trang này; việc chuyên môn hằng ngày nằm ở Bàn làm việc.`} />
+      <PageHead title={admin ? 'Quản trị hệ thống' : 'Xử lý hồ sơ'} lead={admin ? `Xin chào ${user.name}. Xử lý hồ sơ chuyên môn, giám sát và cấu hình toàn hệ thống: tài khoản, danh mục dữ liệu, chất lượng dữ liệu.` : `Xin chào ${user.name} · ${USER_ROLE[user.role]}. Nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
       <div className="tab-groups" role="tablist">
-        {TAB_GROUPS.map(([g, tabs]) => (
-          <div key={g} className="tab-group"><small>{g}</small>
+        {groups.map(([g, tabs]) => (
+          <div key={g} className="tab-group">{admin && <small>{g}</small>}
             <div className="tabs">{tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
           </div>
         ))}
       </div>
       <div style={{ display: 'grid', gap: 18 }}>
-        {tab === 'over' && <Overview goNews={() => setTab('news')} />}
-        {tab === 'news' && <News user={user} />}
-        {tab === 'users' && <Users me={user.id} />}
-        {tab === 'data' && <DataAdmin />}
-        {tab === 'qa' && <Quality />}
-        {tab === 'phen' && <Phenology />}
-        {tab === 'sys' && <System />}
+        {Hs && <Hs user={user} />}
+        {admin && tab === 'over' && <Overview goNews={() => setTab('news')} />}
+        {admin && tab === 'news' && <News user={user} />}
+        {admin && tab === 'users' && <Users me={user.id} />}
+        {admin && tab === 'data' && <DataAdmin />}
+        {admin && tab === 'qa' && <Quality />}
+        {admin && tab === 'phen' && <Phenology />}
+        {admin && tab === 'sys' && <System />}
       </div>
     </>
   );
