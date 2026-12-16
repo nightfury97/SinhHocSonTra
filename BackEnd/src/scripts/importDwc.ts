@@ -270,7 +270,7 @@ async function main() {
   }
 
   // ── 5. Tài liệu tham khảo, cờ chất lượng ──
-  const refRows = refs.filter((r) => clean(r.title) && !clean(r.duplicate_of));
+  const refRows = refs.filter((r) => !clean(r.duplicate_of) && (clean(r.title) || ['pdf', 'doc', 'docx'].includes(clean(r.file_type)))).map((r): Row => ({ ...r, title: clean(r.title) || clean(r.file_name).replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim() }));
   if (APPLY) {
     for (const r of refRows) {
       const data = { title: clean(r.title), authors: nz(r.author), year: Number.isFinite(parseInt(r.year)) ? parseInt(r.year) : null, publisher: nz(r.publisher), link: nz(r.link), fileType: nz(r.file_type) };
