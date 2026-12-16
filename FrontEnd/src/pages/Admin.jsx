@@ -3,15 +3,18 @@ import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
-import { Async, PageHead } from '../ui.jsx';
-import { USER_ROLE, fmtDate, fmtNum } from '../taxa.js';
+import { Async, Ico, PageHead } from '../ui.jsx';
+import { POST_STATUS, USER_ROLE, fmtDate, fmtNum } from '../taxa.js';
+import { mediaUrl } from '../api.js';
+import { Markdown } from '../markdown.jsx';
+import PostEditor from './PostEditor.jsx';
 
 const ROLE_KEYS = Object.keys(USER_ROLE);
 const useReload = () => { const [v, set] = useState(0); return [v, () => set((x) => x + 1)]; };
 const fmtUptime = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} ngày ${Math.floor((s % 86400) / 3600)} giờ` : s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.floor((s % 3600) / 60)} phút` : `${Math.floor(s / 60)} phút`);
 
 // ───────────── Tổng quan ─────────────
-function Overview() {
+function Overview({ goNews }) {
   const res = useApi('/admin/overview');
   return (
     <Async res={res}>{(o) => {
@@ -19,6 +22,7 @@ function Overview() {
         ['Ghi nhận chờ duyệt', o.pending.observations],
         ['Phiếu sửa hồ sơ chờ duyệt', o.pending.proposals],
         ['Đề nghị xem toạ độ chờ duyệt', o.pending.coordGrants],
+        ['Tin bài chờ duyệt', o.pending.posts],
       ];
       const waiting = todo.reduce((a, t) => a + t[1], 0);
       return (
@@ -35,7 +39,10 @@ function Overview() {
               <ul className="feed">
                 {todo.map(([t, n]) => <li key={t}><div><b>{t}</b></div><span className={`badge ${n ? 'st-amber' : 'st-green'}`}>{n ? `${n} mục` : 'Không có'}</span></li>)}
               </ul>
-              <p><Link className="btn alt" to="/quan-ly">Mở trang Quản lý nghiệp vụ</Link></p>
+              <div className="act">
+                <button type="button" className="btn" onClick={goNews}>Xử lý tin bài</button>
+                <Link className="btn alt" to="/quan-ly">Quản lý nghiệp vụ</Link>
+              </div>
             </section>
             <section className="card pad">
               <h2>Tài khoản theo vai trò</h2>
@@ -155,6 +162,88 @@ function Users({ me }) {
   );
 }
 
+// ───────────── Tin tức ─────────────
+const STATUS_ORDER = ['PENDING_EXPERT', 'PENDING_PUBLISH', 'DRAFT', 'RETURNED', 'PUBLISHED', 'TAKEN_DOWN'];
+
+function PostRow({ p, me, open, onToggle, onEdit, run }) {
+  const own = p.authorId === me;
+  const note = (msg) => window.prompt(msg)?.trim() || null;
+  const review = async (approve) => {
+    const n = approve ? undefined : note('Góp ý trả lại cho tác giả (bắt buộc):');
+    if (!approve && !n) return;
+    await run(() => api(`/posts/${p.id}/review`, { method: 'POST', body: { approve, note: n } }));
+  };
+  const waiting = ['PENDING_EXPERT', 'PENDING_PUBLISH'].includes(p.status);
+  return (
+    <li className="prow">
+      <div className="prow-main">
+        {p.cover ? <img className="prow-th" src={mediaUrl(p.cover)} alt="" loading="lazy" /> : <span className="prow-th ph" aria-hidden="true">Aa</span>}
+        <div className="prow-tx">
+          <b>{p.title}</b>
+          <span>{p.author?.name}{own ? ' (bạn)' : ''} · cập nhật {fmtDate(p.updatedAt)}{p.publishedAt ? ` · đăng ${fmtDate(p.publishedAt)}` : ''}{p.scientific ? ' · nội dung khoa học' : ''}</span>
+          {p.reviewNote && <span className="prow-note">Góp ý/lý do: {p.reviewNote}</span>}
+        </div>
+        <span className={`badge ${POST_STATUS[p.status]?.[1]}`}>{POST_STATUS[p.status]?.[0] ?? p.status}</span>
+      </div>
+      <div className="act">
+        <button type="button" className="btn sm alt" onClick={onToggle}>{open ? 'Ẩn nội dung' : 'Xem nội dung'}</button>
+        {waiting && !own && <>
+          <button type="button" className="btn sm" onClick={() => review(true)}>{p.status === 'PENDING_EXPERT' ? 'Duyệt chuyên môn' : 'Duyệt đăng'}</button>
+          <button type="button" className="btn sm alt" onClick={() => review(false)}>Trả lại</button>
+        </>}
+        {waiting && own && <span className="muted sm-note">Bài của bạn — cần người khác duyệt</span>}
+        {p.status === 'PUBLISHED' && <Link className="btn sm alt" to={`/tin-tuc/${p.slug}`}>Xem trên web</Link>}
+        {p.status === 'PUBLISHED' && <button type="button" className="btn sm alt" onClick={() => { const n = note('Lý do gỡ bài (từ 5 ký tự):'); n && run(() => api(`/posts/${p.id}/takedown`, { method: 'POST', body: { note: n } })); }}>Gỡ bài</button>}
+        {p.status === 'TAKEN_DOWN' && <button type="button" className="btn sm" onClick={() => window.confirm('Đăng lại bài này?') && run(() => api(`/posts/${p.id}/republish`, { method: 'POST' }))}>Đăng lại</button>}
+        {['DRAFT', 'RETURNED'].includes(p.status) && own && <button type="button" className="btn sm" onClick={() => run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Gửi duyệt</button>}
+        <button type="button" className="btn sm alt" onClick={onEdit}>{own || ['DRAFT', 'RETURNED'].includes(p.status) ? 'Sửa' : 'Sửa nội dung'}</button>
+        <button type="button" className="btn sm danger" onClick={() => window.confirm(`Xoá hẳn bài “${p.title}”? Không hoàn tác được.`) && run(() => api(`/posts/${p.id}`, { method: 'DELETE' }))}>Xoá</button>
+      </div>
+      {open && <div className="prow-prev"><Markdown text={p.body} /></div>}
+    </li>
+  );
+}
+
+function News({ user }) {
+  const [v, reload] = useReload();
+  const [status, setStatus] = useState('');
+  const [q, setQ] = useState('');
+  const [edit, setEdit] = useState(null); // null | 'new' | post
+  const [openId, setOpenId] = useState(null);
+  const [msg, setMsg] = useState({ err: '', ok: '' });
+  const counts = useApi('/posts/manage/counts', { v });
+  const res = useApi('/posts/manage', { scope: 'all', status, q: q.trim(), v });
+  const run = async (fn) => { setMsg({ err: '', ok: '' }); try { await fn(); reload(); } catch (x) { setMsg({ err: x.message, ok: '' }); } };
+  const total = Object.values(counts.data || {}).reduce((a, b) => a + b, 0);
+
+  if (edit) {
+    return <PostEditor post={edit === 'new' ? null : edit} user={user} onDone={(ok) => { setEdit(null); setMsg({ err: '', ok: ok || '' }); reload(); }} />;
+  }
+  return (
+    <>
+      <div className="sec-head">
+        <h2>Tin tức</h2>
+        <button type="button" className="btn" onClick={() => setEdit('new')}><Ico n="plus" size={16} /> Soạn bài mới</button>
+      </div>
+      <div className="gtabs" role="group" aria-label="Lọc theo trạng thái">
+        <button type="button" aria-pressed={!status} onClick={() => setStatus('')}>Tất cả <small>{total}</small></button>
+        {STATUS_ORDER.map((s) => (
+          <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(status === s ? '' : s)}>{POST_STATUS[s][0]} <small>{counts.data?.[s] ?? 0}</small></button>
+        ))}
+      </div>
+      <label className="lsearch" style={{ maxWidth: 360 }}><span className="sr">Tìm bài</span><input type="search" placeholder="Tìm theo tiêu đề hoặc tác giả" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      {msg.err && <p className="err" role="alert">{msg.err}</p>}
+      {msg.ok && <p className="okmsg" role="status">{msg.ok}</p>}
+      <Async res={res}>{(list) => list.length === 0 ? <p className="state">Không có bài nào{status || q ? ' khớp bộ lọc' : ''}.</p> : (
+        <ul className="plist card">
+          {list.map((p) => <PostRow key={p.id} p={p} me={user.id} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)} onEdit={() => setEdit(p)} run={run} />)}
+        </ul>
+      )}</Async>
+      <p className="note">Quy trình: Nháp → (Chờ chuyên môn, nếu bài có nội dung khoa học) → Chờ duyệt đăng → Đã đăng. Không ai tự duyệt bài của mình. Bài đã đăng sửa được nội dung mà không đổi trạng thái.</p>
+    </>
+  );
+}
+
 // ───────────── Hệ thống ─────────────
 function System() {
   const [v, reload] = useReload();
@@ -195,7 +284,7 @@ function System() {
   );
 }
 
-const TABS = [['over', 'Tổng quan'], ['users', 'Tài khoản'], ['sys', 'Hệ thống']];
+const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['sys', 'Hệ thống']];
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -208,7 +297,8 @@ export default function Admin() {
       <PageHead title="Quản trị hệ thống" lead={`Xin chào ${user.name}. Trang này chỉ hiển thị với tài khoản quản trị.`} />
       <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
       <div style={{ display: 'grid', gap: 18 }}>
-        {tab === 'over' && <Overview />}
+        {tab === 'over' && <Overview goNews={() => setTab('news')} />}
+        {tab === 'news' && <News user={user} />}
         {tab === 'users' && <Users me={user.id} />}
         {tab === 'sys' && <System />}
       </div>

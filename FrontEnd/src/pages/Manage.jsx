@@ -4,6 +4,7 @@ import { api, apiFile, download } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { Async, Empty, PageHead } from '../ui.jsx';
+import PostEditor from './PostEditor.jsx';
 import { DATASET_STATUS, FIELD_LABEL, POST_STATUS, USER_ROLE, fmtDate, isReviewer, isStaff } from '../taxa.js';
 
 const useReload = () => { const [v, set] = useState(0); return [v, () => set((x) => x + 1)]; };
@@ -18,26 +19,6 @@ function useAct(reload) {
 const ask = (msg) => window.prompt(msg)?.trim() || null;
 
 // ───────────── Tin bài ─────────────
-function PostForm({ post, onDone }) {
-  const [f, setF] = useState({ title: post?.title ?? '', summary: post?.summary ?? '', body: post?.body ?? '', scientific: post?.scientific ?? false });
-  const [err, setErr] = useState('');
-  const save = async (e) => {
-    e.preventDefault(); setErr('');
-    try { await api(post ? `/posts/${post.id}` : '/posts', { method: post ? 'PUT' : 'POST', body: f }); onDone(); } catch (x) { setErr(x.message); }
-  };
-  return (
-    <form className="card pad form" onSubmit={save}>
-      <h3>{post ? 'Sửa bài' : 'Soạn bài mới'}</h3>
-      <label>Tiêu đề<input required minLength={5} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-      <label>Tóm tắt<textarea rows="2" maxLength={600} value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
-      <label>Nội dung (đoạn cách nhau bằng dòng trống)<textarea rows="8" required minLength={20} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
-      <label className="row"><input type="checkbox" checked={f.scientific} onChange={(e) => setF({ ...f, scientific: e.target.checked })} /> Bài có nội dung khoa học (cần chuyên gia duyệt trước)</label>
-      {err && <p className="err" role="alert">{err}</p>}
-      <div className="act"><button className="btn">Lưu nháp</button><button type="button" className="btn alt" onClick={onDone}>Huỷ</button></div>
-    </form>
-  );
-}
-
 function PostsTab({ user }) {
   const [v, reload] = useReload();
   const [err, run] = useAct(reload);
@@ -52,7 +33,7 @@ function PostsTab({ user }) {
   return (
     <>
       {err && <p className="err" role="alert">{err}</p>}
-      {edit ? <PostForm post={edit === 'new' ? null : edit} onDone={() => { setEdit(null); reload(); }} /> : <button className="btn" style={{ justifySelf: 'start' }} onClick={() => setEdit('new')}>Soạn bài mới</button>}
+      {edit ? <PostEditor post={edit === 'new' ? null : edit} user={user} onDone={() => { setEdit(null); reload(); }} /> : <button className="btn" style={{ justifySelf: 'start' }} onClick={() => setEdit('new')}>Soạn bài mới</button>}
       <h3>Bài của tôi</h3>
       <Async res={mine}>{(list) => list.length === 0 ? <Empty>Chưa có bài nào.</Empty> : (
         <ul className="feed">{list.map((p) => (
