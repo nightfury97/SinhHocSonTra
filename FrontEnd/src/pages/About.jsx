@@ -14,8 +14,8 @@ const vn = (n, d = 0) => Number(n).toLocaleString('vi-VN', { minimumFractionDigi
 function useReveal() {
   useEffect(() => {
     const els = document.querySelectorAll('.ab .rv');
-    if (REDUCED || !('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return undefined; }
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    if (REDUCED || !('IntersectionObserver' in window)) { els.forEach((e) => e.setAttribute('data-in', '')); return undefined; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.setAttribute('data-in', ''); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
   });
