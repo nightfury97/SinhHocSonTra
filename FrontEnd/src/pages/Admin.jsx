@@ -315,7 +315,48 @@ function Quality() {
   );
 }
 
-const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['qa', 'Chất lượng dữ liệu'], ['sys', 'Hệ thống']];
+const KIND_LABEL = { flower: 'Ra hoa', fruit: 'Ra quả', best: 'Thời điểm dễ gặp' };
+
+/** Gợi ý mùa vụ do máy trích từ tài liệu; chuyên gia duyệt thì mới vào lịch mùa vụ của loài. */
+function Phenology() {
+  const [status, setStatus] = useState('PENDING');
+  const [v, reload] = useReload();
+  const res = useApi('/admin/phenology', { status, v });
+  const [err, setErr] = useState('');
+  const decide = async (id, approve) => {
+    setErr('');
+    try { await api(`/admin/phenology/${id}/decide`, { method: 'POST', body: { approve } }); reload(); }
+    catch (e) { setErr(e.message || 'Không thực hiện được'); }
+  };
+  return (
+    <Async res={res}>{(d) => (
+      <section className="card pad">
+        <h2>Mùa vụ gợi ý từ tài liệu</h2>
+        <p className="note">Máy chỉ gợi ý từ câu có nêu tháng ra hoa/ra quả. Hãy đối chiếu câu trích rồi mới duyệt; chỉ các gợi ý được duyệt mới vào lịch mùa vụ của loài.</p>
+        <div className="row">
+          {[['PENDING', 'Chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['REJECTED', 'Đã loại']].map(([k, l]) => <button key={k} type="button" className={`chip${status === k ? ' on' : ''}`} onClick={() => setStatus(k)}>{l} ({d.counts[k] || 0})</button>)}
+        </div>
+        {err && <p className="err" role="alert">{err}</p>}
+        {d.items.length === 0 ? <p className="note">Không có gợi ý.</p> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Loài</th><th>Loại</th><th>Tháng</th><th>Câu trích</th><th></th></tr></thead>
+            <tbody>{d.items.map((x) => (
+              <tr key={x.id}>
+                <td><i>{x.species.scientificName}</i><br /><small>{x.species.name}</small></td>
+                <td>{KIND_LABEL[x.kind] || x.kind}</td>
+                <td>{x.months}</td>
+                <td><small>{x.quote}<br />— {x.reference.title}, tr. {x.page}</small></td>
+                <td style={{ whiteSpace: 'nowrap' }}>{status === 'PENDING' && <><button type="button" className="btn" onClick={() => decide(x.id, true)}>Duyệt</button> <button type="button" className="btn ghost" onClick={() => decide(x.id, false)}>Loại</button></>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </section>
+    )}</Async>
+  );
+}
+
+const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['qa', 'Chất lượng dữ liệu'], ['phen', 'Mùa vụ gợi ý'], ['sys', 'Hệ thống']];
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -332,6 +373,7 @@ export default function Admin() {
         {tab === 'news' && <News user={user} />}
         {tab === 'users' && <Users me={user.id} />}
         {tab === 'qa' && <Quality />}
+        {tab === 'phen' && <Phenology />}
         {tab === 'sys' && <System />}
       </div>
     </>

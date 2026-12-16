@@ -15,6 +15,7 @@ const PAGES = [
   ['/tham-quan', 'Tham quan Sơn Trà', 'Điểm dừng, tuyến và nơi ngắm loài', 'compass'],
   ['/ban-do-tham-quan', 'Bản đồ tham quan', 'Tuyến tham quan, điểm dừng chân, địa danh', 'map'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn', 'plus'],
+  ['/tai-lieu', 'Thư viện tài liệu', 'Tìm trong toàn văn tài liệu gốc', 'news'],
   ['/so-lieu', 'Số liệu và dữ liệu mở', 'Biểu đồ, tải Darwin Core', 'chart'],
   ['/tin-tuc', 'Tin tức và hoạt động', '', 'news'],
 ];

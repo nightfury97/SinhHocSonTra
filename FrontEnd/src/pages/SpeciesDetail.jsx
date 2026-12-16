@@ -5,7 +5,7 @@ import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { Async, Columns, StatusBadge, SpeciesCard, Ico, NO_IMAGE } from '../ui.jsx';
 import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, STATUS, isStaff, fmtWhen } from '../taxa.js';
-import { SpeciesRecords } from './Records.jsx';
+import { SpeciesRecords, SpeciesDocuments } from './Records.jsx';
 
 const EDIT_FIELDS = ['name', 'enName', 'synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote', 'populationLabel', 'flowerMonths', 'fruitMonths', 'bestMonths'];
 const LONG = new Set(['synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote']);
@@ -217,6 +217,7 @@ export default function SpeciesDetail() {
             </section>
           )}
           <SpeciesRecords speciesId={s.id} />
+          <SpeciesDocuments speciesId={s.id} />
           {Array.isArray(s.dwcSources) && s.dwcSources.length > 0 && <p className="note">Có trong: {s.dwcSources.join('; ')}.</p>}
           <Related s={s} />
           {s.recordSource && <p className="note">Nguồn ghi nhận: {s.recordSource}</p>}

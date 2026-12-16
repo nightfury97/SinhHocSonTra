@@ -210,6 +210,7 @@ model Species {
   mapPins           MapPin[]
   transectSurveys   TransectSurvey[]
   images            SpeciesImage[]
+  phenologySuggestions PhenologySuggestion[]
 
   @@index([protectionLevel])
 }
@@ -551,6 +552,53 @@ model Reference {
   fileKey   String?
   fileName  String?
   fileBytes Int?
+  /// Chủ đề theo danh mục tài liệu (Tổng quan, Thực vật, Động vật, Biển, Chà vá chân nâu...).
+  topic     String?
+  pageCount Int?
+  /// Đã trích chữ để tìm toàn văn (tài liệu quét ảnh thì false).
+  indexed   Boolean @default(false)
+  pages     ReferencePage[]
+  phenologySuggestions PhenologySuggestion[]
+}
+
+/// Chữ của từng trang tài liệu, phục vụ tìm toàn văn.
+model ReferencePage {
+  id          String    @id @default(cuid())
+  referenceId String
+  reference   Reference @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+  page        Int
+  text        String    @db.LongText
+  /// Bản không dấu, chữ thường: tìm "cha va" ra "Chà vá".
+  folded      String    @db.LongText
+
+  @@unique([referenceId, page])
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Gợi ý mùa vụ sinh học trích từ tài liệu (kèm câu trích và trang); chuyên gia duyệt rồi mới ghi vào hồ sơ loài.
+model PhenologySuggestion {
+  id           String           @id @default(cuid())
+  speciesId    String
+  species      Species          @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  referenceId  String
+  reference    Reference        @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+  page         Int
+  /// flower | fruit | best
+  kind         String
+  months       String           @db.VarChar(40)
+  quote        String           @db.Text
+  status       SuggestionStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@unique([speciesId, referenceId, page, kind, months])
+  @@index([status])
 }
 
 /// Vấn đề chất lượng dữ liệu do CSDL Darwin Core ghi nhận (chỉ quản trị xem).

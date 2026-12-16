@@ -3,6 +3,7 @@ import { mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { Async, Empty } from '../ui.jsx';
 import { BASIS, COORD_SRC, EVENT_TYPE, MEASURE, fmtNum, fmtWhen } from '../taxa.js';
+import { DocLinks, Snippet } from './Library.jsx';
 
 const f1 = (n) => Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const meas = (m) => `${MEASURE[m.type] || m.type}: ${m.valueNum != null ? f1(m.valueNum) : m.valueText}${m.unit ? ` ${m.unit}` : ''}`;
@@ -107,5 +108,30 @@ export function SourcesSection() {
         </section>
       ) : <Empty>Chưa có tài liệu.</Empty>)}</Async>
     </>
+  );
+}
+
+/** Tài liệu gốc có nhắc đến loài này (tìm tên khoa học trong toàn văn), kèm đoạn trích và link mở đúng trang. */
+export function SpeciesDocuments({ speciesId }) {
+  const res = useApi(`/dwc/species/${speciesId}/documents`);
+  return (
+    <Async res={res} skeleton={null}>{(docs) => {
+      if (!docs?.length) return null;
+      return (
+        <section className="card pad">
+          <h2>Tài liệu nhắc đến loài này <small>({docs.length})</small></h2>
+          <p className="note">Tìm theo tên khoa học trong toàn văn tài liệu gốc.</p>
+          <ul className="list-plain" style={{ listStyle: "none", padding: 0, margin: 0, display: 'grid', gap: 12 }}>
+            {docs.map((e) => (
+              <li key={e.doc.id}>
+                <b>{e.doc.title}</b> <small>— trang {e.pages.slice(0, 12).join(', ')}{e.pages.length > 12 ? '…' : ''}</small>
+                {e.hits.map((h) => <p key={h.page} className="note" style={{ margin: '4px 0 0' }}>Trang {h.page}: <Snippet text={h.snippet} hit={h.hit} /></p>)}
+                <div style={{ marginTop: 4 }}><DocLinks doc={e.doc} page={e.pages[0]} /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    }}</Async>
   );
 }
