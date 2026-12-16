@@ -77,8 +77,8 @@ function Nav() {
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
-      {isStaff(user) && <NavLink to="/quan-ly">Quản lý</NavLink>}
-      {user?.role === 'ADMIN' && <NavLink to="/quan-tri" className="admin-link">Quản trị</NavLink>}
+      {isStaff(user) && <NavLink to="/quan-ly">Bàn làm việc</NavLink>}
+      {user?.role === 'ADMIN' && <NavLink to="/quan-tri" className="admin-link">Quản trị hệ thống</NavLink>}
       <span className="navend">
         {user?.roles?.length > 1 && (
           <label className="rolesel">
@@ -120,7 +120,7 @@ function useEmbedHeight() {
   }, []);
   useEffect(() => {
     const cur = NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)));
-    const page = cur ? cur[1] : loc.pathname === '/dang-nhap' ? 'Đăng nhập' : loc.pathname === '/quan-ly' ? 'Quản lý' : '';
+    const page = cur ? cur[1] : loc.pathname === '/dang-nhap' ? 'Đăng nhập' : loc.pathname === '/quan-ly' ? 'Bàn làm việc' : loc.pathname === '/quan-tri' ? 'Quản trị hệ thống' : '';
     document.title = page && page !== 'Trang chủ' ? `${page} · Đa dạng sinh học Sơn Trà` : 'Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến';
     window.scrollTo(0, 0);
     if (IN_FRAME) window.parent.postMessage({ type: 'sontra-bio:navigate' }, '*');
