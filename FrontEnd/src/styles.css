@@ -289,3 +289,10 @@ kbd{font:500 11px/1 Roboto,sans-serif;padding:3px 6px;border:1px solid #c3d5e6;b
   .lbar .gtabs{margin-right:-15px}
 }
 @media (prefers-reduced-motion:reduce){.skel{animation:none}.qk:hover{transform:none}}
+
+/* trang quản trị */
+.nav a.admin-link{background:#00000026;border-radius:4px;margin:6px 4px;padding:6px 12px}
+.sub .nav a.admin-link{background:#3f86c81f}
+.roleset{border:1px solid var(--line);border-radius:6px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 16px}.roleset legend{font-size:14px;color:var(--mute);padding:0 6px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-weight:400;font-size:14px;margin-right:10px;white-space:nowrap}.chk input{min-height:0;width:auto}
+.chk.sm{font-size:13px}
