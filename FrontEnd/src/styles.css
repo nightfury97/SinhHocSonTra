@@ -353,3 +353,4 @@ label.btn{cursor:pointer}
 .noimg{width:100%;height:100%;object-fit:cover;display:block}.g-main .noimg{object-fit:cover;background:#e8eef5}
 .g-main,.sp-img{position:relative}
 .img-credit{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:500 11px/1.5 inherit;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.toc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 -10px}.toc>span{font-weight:600;color:var(--mute);margin-right:4px}.toc .chip{cursor:pointer;font:inherit;font-weight:500}

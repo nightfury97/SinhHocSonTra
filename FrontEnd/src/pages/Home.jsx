@@ -1,15 +1,26 @@
 import { Link } from 'react-router-dom';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useApi } from '../useApi.js';
 import { mediaUrl } from '../api.js';
-import { Async, SpeciesCard, StatusBadge, Ico, SkeletonGrid } from '../ui.jsx';
+import { Async, StatusBadge, Ico } from '../ui.jsx';
 import { useSearch } from '../search.jsx';
+import VisitSection from './Visit.jsx';
 import { GROUPS, GROUP, fmtDate, fmtNum } from '../taxa.js';
+
+// Phần giới thiệu bán đảo (ảnh, hiệu ứng) tải riêng sau phần số liệu để trang chủ hiện nhanh.
+const StoryOverview = lazy(() => import('./About.jsx').then((m) => ({ default: m.StoryOverview })));
+const StoryNature = lazy(() => import('./About.jsx').then((m) => ({ default: m.StoryNature })));
+const StoryEnd = lazy(() => import('./About.jsx').then((m) => ({ default: m.StoryEnd })));
+const Later = ({ children }) => <Suspense fallback={<div className="state">Đang tải…</div>}>{children}</Suspense>;
+
+const TOC = [['tong-quan', 'Tổng quan'], ['lich-su', 'Lịch sử'], ['vai-tro', 'Vai trò'], ['da-dang', 'Đa dạng sinh học'], ['bien', 'Ven biển'], ['tham-quan', 'Tham quan'], ['nguy-co', 'Mối đe doạ']];
+const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
 
 const QUICK = [
   ['/loai', 'list', 'Tra cứu loài', 'Danh lục hơn 800 loài, lọc theo nhóm và mức bảo tồn'],
   ['/ban-do', 'map', 'Bản đồ ghi nhận', 'Xem nơi các loài đã được ghi nhận'],
-  ['/tham-quan', 'compass', 'Đi tham quan', 'Điểm dừng, tuyến và lưu ý cho du khách'],
+  ['#tham-quan', 'compass', 'Đi tham quan', 'Điểm dừng, tuyến và lưu ý cho du khách'],
   ['/gui-ghi-nhan', 'plus', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn cho khoa học'],
 ];
 
@@ -60,7 +71,7 @@ export default function Home() {
         <div className="hero-txt">
           <p className="eyebrow">Rừng gặp biển ngay giữa lòng thành phố</p>
           <h1>Đa dạng sinh học bán đảo Sơn Trà</h1>
-          <p className="lead">Tra cứu các loài động, thực vật, xem nơi ghi nhận trên bản đồ và đóng góp quan sát của bạn.</p>
+          <p className="lead">Bán đảo rộng khoảng 4.370 ha, cách trung tâm Đà Nẵng chừng 10 km, ba mặt giáp biển. Tra cứu các loài động, thực vật, xem nơi ghi nhận trên bản đồ và đóng góp quan sát của bạn.</p>
           <button type="button" className="hero-search" onClick={open}>
             <Ico n="search" size={22} /><span>Tìm loài: chà vá chân nâu, san hô, Cu li…</span><kbd>Ctrl K</kbd>
           </button>
@@ -69,9 +80,11 @@ export default function Home() {
       </section>
 
       <nav className="quick" aria-label="Truy cập nhanh">
-        {QUICK.map(([to, ico, t, d]) => (
+        {QUICK.map(([to, ico, t, d]) => (to.startsWith('#') ? (
+          <button key={to} type="button" className="card qk" onClick={() => goTo(to.slice(1))}><span className="qk-ic"><Ico n={ico} size={26} /></span><b>{t}</b><small>{d}</small></button>
+        ) : (
           <Link key={to} to={to} className="card qk"><span className="qk-ic"><Ico n={ico} size={26} /></span><b>{t}</b><small>{d}</small></Link>
-        ))}
+        )))}
       </nav>
 
       <section className="stats" aria-label="Số liệu chính">
@@ -89,6 +102,13 @@ export default function Home() {
 
       <Async res={featured}>{(list) => <Spotlight list={list} />}</Async>
 
+      <nav className="toc" aria-label="Giới thiệu bán đảo">
+        <span>Giới thiệu bán đảo:</span>
+        {TOC.map(([id, label]) => <button key={id} type="button" className="chip" onClick={() => goTo(id)}>{label}</button>)}
+      </nav>
+      <Later><StoryOverview /></Later>
+      <Later><StoryNature /></Later>
+
       <section>
         <h2>Duyệt theo nhóm sinh vật</h2>
         <div className="chips">
@@ -100,13 +120,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section>
-        <div className="sec-head"><h2>Gương mặt Sơn Trà</h2><Link to="/loai">Xem toàn bộ danh lục →</Link></div>
-        <Async res={featured} skeleton={<SkeletonGrid n={4} />}>{(list) => (
-          list.length ? <div className="grid four">{[...list].sort((a, b) => !!b.primaryImage - !!a.primaryImage).slice(0, 4).map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
-            : <p className="muted">Chưa có loài tiêu biểu.</p>
-        )}</Async>
-      </section>
+      <VisitSection />
 
       <div className="g2">
         <section className="card pad">
@@ -138,6 +152,8 @@ export default function Home() {
           <Link to="/gui-ghi-nhan" className="btn alt">Gửi ghi nhận của bạn</Link>
         </section>
       </div>
+
+      <Later><StoryEnd /></Later>
     </>
   );
 }

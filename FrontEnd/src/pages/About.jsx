@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ico } from '../ui.jsx';
 import {
-  ECOSYSTEMS, FAUNA, FLORA, FOREST, HERO_FACTS, IMG, LOSS, NAMES, PEAKS, ROLES, SEA, SEASONS, SECTIONS, SOURCES, SPECIES, THREATS, VEG,
+  ECOSYSTEMS, FAUNA, FLORA, FOREST, IMG, LOSS, NAMES, PEAKS, ROLES, SEA, SEASONS, SOURCES, SPECIES, THREATS, VEG,
 } from './aboutData.js';
 import './about.css';
 
@@ -72,54 +72,6 @@ const Head = ({ id, eyebrow, title, lead }) => (
     {lead && <p className="lead">{lead}</p>}
   </header>
 );
-
-function Hero() {
-  const ref = useRef(null);
-  const move = (e) => {
-    if (!FINE || REDUCED) return;
-    const r = ref.current.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
-    ref.current.style.setProperty('--ry', `${x * 10}deg`); ref.current.style.setProperty('--rx', `${-y * 7}deg`);
-    ref.current.style.setProperty('--px', `${x * -24}px`); ref.current.style.setProperty('--py', `${y * -16}px`);
-  };
-  const leave = () => ['--rx', '--ry', '--px', '--py'].forEach((p) => ref.current.style.setProperty(p, p.includes('p') ? '0px' : '0deg'));
-  return (
-    <section className="ab-hero" onPointerMove={move} onPointerLeave={leave}>
-      <div className="ab-stage" ref={ref}>
-        <div className="ab-clip" aria-hidden="true">
-          <div className="bg" style={{ backgroundImage: `url(${IMG(1)})` }} />
-          <div className="shade" />
-        </div>
-        <div className="ab-layer txt">
-          <p className="eyebrow">Giới thiệu</p>
-          <h1>Sơn Trà<br /><span>Bán đảo xanh phía Đông thành phố</span></h1>
-          <p className="lead">Nằm cách trung tâm Đà Nẵng khoảng 10 km về phía Đông Bắc, ba mặt giáp biển và một mặt giáp đất liền — nơi rừng và biển, đô thị và thiên nhiên, hiện đại và truyền thống hoà quyện.</p>
-          <div className="act"><a className="btn" href="#tong-quan" onClick={(e) => { e.preventDefault(); document.getElementById('tong-quan')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); }}>Khám phá</a><Link className="btn alt on-dark" to="/ban-do">Xem bản đồ ghi nhận</Link></div>
-        </div>
-        <ul className="ab-layer facts">
-          {HERO_FACTS.map((f) => <li key={f.l}><b><CountUp to={f.v} suffix={f.s} /></b><span>{f.l}</span></li>)}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function SubNav() {
-  const [cur, setCur] = useState(SECTIONS[0][0]);
-  useEffect(() => {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setCur(e.target.id); }), { rootMargin: '-30% 0px -60% 0px' });
-    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, []);
-  return (
-    <nav className="ab-nav" aria-label="Mục lục trang giới thiệu">
-      {SECTIONS.map(([id, label]) => (
-        <a key={id} href={`#${id}`} className={cur === id ? 'on' : ''} aria-current={cur === id ? 'true' : undefined}
-          onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }}>{label}</a>
-      ))}
-    </nav>
-  );
-}
 
 function FlipCard({ front, sub, children, c }) {
   const [on, setOn] = useState(false);
@@ -284,21 +236,10 @@ function Threats() {
   );
 }
 
-export default function About() {
+export function StoryOverview() {
   useReveal();
-  const [prog, setProg] = useState(0);
-  useEffect(() => {
-    document.title = 'Giới thiệu bán đảo Sơn Trà · Đa dạng sinh học Sơn Trà';
-    const on = () => { const h = document.documentElement; setProg(h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)); };
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
   return (
     <div className="ab">
-      <div className="ab-prog" style={{ transform: `scaleX(${prog})` }} aria-hidden="true" />
-      <Hero />
-      <SubNav />
-
       <section className="ab-sec">
         <Head id="tong-quan" eyebrow="Phần 1" title="Sơn Trà – Bán đảo xanh phía Đông thành phố" />
         <div className="ab-split">
@@ -348,6 +289,14 @@ export default function About() {
         <Roles />
       </section>
 
+    </div>
+  );
+}
+
+export function StoryNature() {
+  useReveal();
+  return (
+    <div className="ab">
       <section className="ab-sec">
         <Head id="da-dang" eyebrow="Phần 2" title="Đa dạng sinh học Khu Bảo tồn Thiên nhiên Bán đảo Sơn Trà" lead="Theo Báo cáo hiện trạng đa dạng sinh học tại Khu bảo tồn thiên nhiên Sơn Trà, thành phố Đà Nẵng, lần thứ ba (giai đoạn 2023 – 2025)." />
         <Biodiversity />
@@ -379,6 +328,14 @@ export default function About() {
         </div>
       </section>
 
+    </div>
+  );
+}
+
+export function StoryEnd() {
+  useReveal();
+  return (
+    <div className="ab">
       <section className="ab-sec">
         <Head id="nguy-co" eyebrow="Phần 3" title="Kho báu mong manh" lead="Thiên nhiên Sơn Trà ban tặng một kho báu độc đáo, đa dạng và đầy tiềm năng. Nhưng khi tiềm năng ấy bị lấy đi quá mức, chỉ vay mà không trả, kho báu sẽ không thể hồi phục. Dưới đây là những mối đe doạ đang tác động từng ngày." />
         <Threats />
@@ -391,7 +348,7 @@ export default function About() {
         <div className="cta rv">
           <Tilt as={Link} to="/loai" className="cta-i card" max={9}><Ico n="list" size={26} /><b>Tra cứu danh lục loài</b><span>Hàng trăm loài đã ghi nhận</span></Tilt>
           <Tilt as={Link} to="/ban-do" className="cta-i card" max={9}><Ico n="map" size={26} /><b>Bản đồ ghi nhận</b><span>Nơi các loài được thấy</span></Tilt>
-          <Tilt as={Link} to="/tham-quan" className="cta-i card" max={9}><Ico n="compass" size={26} /><b>Tham quan có trách nhiệm</b><span>Điểm dừng, tuyến, lưu ý</span></Tilt>
+          <Tilt as={Link} to="/ban-do-tham-quan" className="cta-i card" max={9}><Ico n="compass" size={26} /><b>Bản đồ tham quan</b><span>Điểm dừng, tuyến, lưu ý</span></Tilt>
           <Tilt as={Link} to="/gui-ghi-nhan" className="cta-i card" max={9}><Ico n="plus" size={26} /><b>Gửi ghi nhận</b><span>Đóng góp quan sát của bạn</span></Tilt>
         </div>
         <details className="card pad rv src"><summary>Nguồn tham khảo</summary>
@@ -403,3 +360,4 @@ export default function About() {
     </div>
   );
 }
+
