@@ -86,7 +86,6 @@ export function SpeciesCard({ s }) {
     <Link to={`/loai/${s.id}`} className="card sp-card">
       <div className="sp-img" style={{ '--c': g?.color }}>
         {img ? <img src={mediaUrl(img.thumbUrl)} alt={s.name} loading="lazy" /> : <img className="noimg" src={NO_IMAGE} alt={`${s.name}: chưa có ảnh`} loading="lazy" />}
-        {img?.credit && <span className="img-credit">© {img.credit}</span>}
       </div>
       <div className="sp-body">
         <h3>{s.name}</h3>

@@ -136,6 +136,7 @@ export default function SpeciesDetail() {
   const { user } = useAuth();
   const res = useApi(`/species/${id}`);
   const [idx, setIdx] = useState(0);
+  const [showCredit, setShowCredit] = useState(false);
   const [propose, setPropose] = useState(false);
 
   return (
@@ -153,14 +154,14 @@ export default function SpeciesDetail() {
           <div className="d-top">
             <div className="gallery">
               <div className="g-main" style={{ '--c': GROUP[s.group]?.color }}>
-                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <img className="noimg" src={NO_IMAGE} alt="Chưa có ảnh" />}
-                {cur?.credit && <span className="img-credit">© {cur.credit}</span>}
+                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} onClick={() => setShowCredit((v) => !v)} style={{ cursor: 'pointer' }} title="Bấm vào ảnh để xem nguồn" /> : <img className="noimg" src={NO_IMAGE} alt="Chưa có ảnh" />}
+                {cur && showCredit && <span className="img-credit">© {cur.credit || 'chưa ghi tác giả'} · CSDL Darwin Core Sơn Trà</span>}
               </div>
-              {cur && <p className="cap">{cur.caption} <small>Nguồn ảnh: {cur.credit || 'chưa ghi tác giả'} · CSDL Darwin Core Sơn Trà</small></p>}
+              {cur?.caption && <p className="cap">{cur.caption}</p>}
               {imgs.length > 1 && (
                 <div className="thumbs">
                   {imgs.map((im, i) => (
-                    <button key={im.id} type="button" className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} aria-label={`Ảnh ${i + 1}`} title={im.credit ? `Ảnh: ${im.credit}` : undefined}>
+                    <button key={im.id} type="button" className={i === idx ? 'on' : ''} onClick={() => { setIdx(i); setShowCredit(false); }} aria-label={`Ảnh ${i + 1}`} title={im.credit ? `Ảnh: ${im.credit}` : undefined}>
                       <img src={mediaUrl(im.thumbUrl)} alt="" loading="lazy" />
                     </button>
                   ))}
