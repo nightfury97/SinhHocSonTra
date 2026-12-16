@@ -13,6 +13,7 @@ const PAGES = [
   ['/loai', 'Danh lục loài', 'Tra cứu các loài đã ghi nhận', 'list'],
   ['/ban-do', 'Bản đồ ghi nhận', 'Xem điểm ghi nhận trên bán đảo', 'map'],
   ['/tham-quan', 'Tham quan Sơn Trà', 'Điểm dừng, tuyến và nơi ngắm loài', 'compass'],
+  ['/ban-do-tham-quan', 'Bản đồ tham quan', 'Tuyến tham quan, điểm dừng chân, địa danh', 'map'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn', 'plus'],
   ['/so-lieu', 'Số liệu và dữ liệu mở', 'Biểu đồ, tải Darwin Core', 'chart'],
   ['/tin-tuc', 'Tin tức và hoạt động', '', 'news'],

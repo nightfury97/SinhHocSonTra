@@ -181,6 +181,7 @@ export default function App() {
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
             <Route path="/so-lieu" element={<DataPage />} />
             <Route path="/tham-quan" element={<Visit />} />
+            <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
             <Route path="/quan-ly" element={<Manage />} />

@@ -123,6 +123,28 @@ router.get(
   })
 );
 
+/** Lịch mùa vụ sinh học: số loài ra hoa, ra quả, dễ ghi nhận theo từng tháng (theo dữ liệu mùa vụ đã nhập cho loài). */
+router.get(
+  '/phenology',
+  asyncHandler(async (_req, res) => {
+    const rows = await prisma.species.findMany({
+      where: { published: true, OR: [{ flowerMonths: { not: null } }, { fruitMonths: { not: null } }, { bestMonths: { not: null } }] },
+      select: { id: true, name: true, scientificName: true, flowerMonths: true, fruitMonths: true, bestMonths: true },
+    });
+    const kinds = { flower: 'flowerMonths', fruit: 'fruitMonths', best: 'bestMonths' } as const;
+    const months = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, flower: 0, fruit: 0, best: 0, species: { flower: [] as string[], fruit: [] as string[], best: [] as string[] } }));
+    for (const s of rows) {
+      for (const [k, col] of Object.entries(kinds) as [keyof typeof kinds, (typeof kinds)[keyof typeof kinds]][]) {
+        for (const m of (s[col] ?? '').split(',').map(Number).filter((n) => n >= 1 && n <= 12)) {
+          months[m - 1][k]++;
+          if (months[m - 1].species[k].length < 12) months[m - 1].species[k].push(s.name === s.scientificName ? s.scientificName : s.name);
+        }
+      }
+    }
+    res.json({ speciesWithData: rows.length, months });
+  })
+);
+
 router.get(
   '/recent-observations',
   asyncHandler(async (req, res) => {

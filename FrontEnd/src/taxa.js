@@ -72,6 +72,6 @@ export const POST_STATUS = {
 export const FIELD_LABEL = {
   name: 'Tên Việt', enName: 'Tên tiếng Anh', synonyms: 'Tên khác / đồng nghĩa', authorship: 'Tác giả định danh', description: 'Mô tả', habitat: 'Sinh cảnh',
   identification: 'Đặc điểm nhận dạng', ecology: 'Sinh thái, tập tính', uses: 'Giá trị sử dụng', visitNote: 'Lưu ý tham quan', populationLabel: 'Quy mô quần thể',
-  status: 'Hạng IUCN', iucnText: 'Ghi chú IUCN', redBook: 'Sách Đỏ Việt Nam', redBookText: 'Ghi chú Sách Đỏ', decree85: 'Thông tư 85/2025', fisheries: 'Thuỷ sản nguy cấp',
+  status: 'Hạng IUCN', iucnText: 'Ghi chú IUCN', redBook: 'Sách Đỏ Việt Nam', redBookText: 'Ghi chú Sách Đỏ', decree85: 'Thông tư 85/2025', tt27: 'Thông tư 27/2025/TT-BNNMT', flowerMonths: 'Tháng ra hoa (vd 3,4,5)', fruitMonths: 'Tháng ra quả', bestMonths: 'Tháng dễ gặp / quan sát loài', fisheries: 'Thuỷ sản nguy cấp',
   cites: 'CITES', threats: 'Đe doạ chính',
 };

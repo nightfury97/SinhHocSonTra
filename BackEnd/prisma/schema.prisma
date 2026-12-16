@@ -196,6 +196,11 @@ model Species {
   /// Tên các danh lục/nguồn có loài này.
   dwcSources  Json    @default("[]")
 
+  /// Mùa vụ sinh học: các tháng (1–12, cách nhau dấu phẩy) ra hoa, ra quả, và tháng dễ ghi nhận loài.
+  flowerMonths String? @db.VarChar(40)
+  fruitMonths  String? @db.VarChar(40)
+  bestMonths   String? @db.VarChar(40)
+
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   coordGrants       CoordGrant[]
@@ -542,6 +547,10 @@ model Reference {
   publisher String?
   link      String? @db.Text
   fileType  String?
+  /// Tệp tài liệu gốc (khoá trong kho lưu trữ docs/<mã>.<đuôi>), nếu đã tải lên.
+  fileKey   String?
+  fileName  String?
+  fileBytes Int?
 }
 
 /// Vấn đề chất lượng dữ liệu do CSDL Darwin Core ghi nhận (chỉ quản trị xem).

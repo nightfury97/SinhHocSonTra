@@ -45,6 +45,21 @@ export const StatusBadge = ({ status }) => {
   return <span className={`badge ${s.cls}`}>{status === 'HERITAGE' ? '' : `${status} · `}{s.label}</span>;
 };
 
+/** Ba cột tình trạng bảo tồn: Sách Đỏ Việt Nam 2024 · Thông tư 27/2025/TT-BNNMT · IUCN 2026. */
+const iucnOf = (s) => (s.status && s.status !== 'NE' ? s.status : null);
+export function ConsBadges({ s }) {
+  const cols = [
+    ['SĐVN 2024', s.redBook, s.redBook && (['CR', 'EN'].includes(s.redBook) ? 'st-red' : 'st-orange'), 'Sách Đỏ Việt Nam 2024'],
+    ['TT 27/2025', s.tt27, s.tt27 && 'st-orange', 'Thông tư 27/2025/TT-BNNMT'],
+    ['IUCN 2026', iucnOf(s), iucnOf(s) && STATUS[s.status]?.cls, 'Danh lục Đỏ IUCN 2026'],
+  ];
+  return (
+    <ul className="cons3" aria-label="Tình trạng bảo tồn">
+      {cols.map(([label, val, cls, title]) => <li key={label} title={title}><small>{label}</small>{val ? <span className={`badge ${cls}`}>{val}</span> : <span className="none">—</span>}</li>)}
+    </ul>
+  );
+}
+
 export function SpeciesRow({ s }) {
   const g = GROUP[s.group];
   return (
@@ -57,7 +72,7 @@ export function SpeciesRow({ s }) {
         <em>{s.scientificName}</em>
       </div>
       <span className="sp-grp"><i style={{ background: g?.color }} />{g?.label}</span>
-      <div className="row"><StatusBadge status={s.status} />{s.redBook && <span className="badge st-orange" title="Sách Đỏ Việt Nam">SĐVN · {s.redBook}</span>}</div>
+      <ConsBadges s={s} />
     </Link>
   );
 }
@@ -73,11 +88,8 @@ export function SpeciesCard({ s }) {
       <div className="sp-body">
         <h3>{s.name}</h3>
         <em>{s.scientificName}</em>
-        <div className="row">
-          <StatusBadge status={s.status} />
-          {s.redBook && <span className="badge st-orange" title="Sách Đỏ Việt Nam">SĐVN · {s.redBook}</span>}
-          {s.recordStatus === 'GBIF' && <span className="badge st-grey" title={RECORD.GBIF.hint}>{RECORD.GBIF.label}</span>}
-        </div>
+        <ConsBadges s={s} />
+        {s.recordStatus === 'GBIF' && <div className="row"><span className="badge st-grey" title={RECORD.GBIF.hint}>{RECORD.GBIF.label}</span></div>}
       </div>
     </Link>
   );
