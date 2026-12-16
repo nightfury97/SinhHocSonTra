@@ -30,7 +30,7 @@ router.get(
       observations: Object.fromEntries(obs.map((o) => [o.status, o._count._all])),
       posts: Object.fromEntries(posts.map((p) => [p.status, p._count._all])),
       datasets,
-      pending: { observations: obs.find((o) => o.status === 'PENDING')?._count._all ?? 0, proposals, coordGrants: grants },
+      pending: { observations: obs.find((o) => o.status === 'PENDING')?._count._all ?? 0, proposals, coordGrants: grants, posts: (posts.find((x) => x.status === 'PENDING_EXPERT')?._count._all ?? 0) + (posts.find((x) => x.status === 'PENDING_PUBLISH')?._count._all ?? 0) },
       audit: audit.map((a) => ({ id: a.id, action: a.action, count: a.count, at: a.createdAt, user: a.user?.name ?? null, detail: a.detail })),
       system: {
         node: process.version,

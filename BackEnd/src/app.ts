@@ -25,7 +25,7 @@ export function createApp() {
   app.get('/api/media/*', async (req, res, next) => {
     try {
       const key = decodeURIComponent((req.params as Record<string, string>)[0]);
-      if (!/^species\/[a-z0-9][a-z0-9_-]*(-thumb)?\.webp$/i.test(key)) return res.status(404).json({ error: 'Not found' });
+      if (!/^(species|posts)\/[a-z0-9][a-z0-9_-]*(-thumb)?\.webp$/i.test(key)) return res.status(404).json({ error: 'Not found' });
       const obj = await storage.get(key);
       if (!obj) return res.status(404).json({ error: 'Not found' });
       res.setHeader('Content-Type', 'image/webp');
