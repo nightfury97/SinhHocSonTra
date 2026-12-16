@@ -122,14 +122,24 @@ export default function MapPage({ tour = false }) {
           });
         } catch { /* một lớp lỗi không làm hỏng cả bản đồ */ }
       }
-      m.addSource('obs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 46, clusterMaxZoom: 16 });
+      m.addSource('obs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 52, clusterMaxZoom: 18 });
       m.addLayer({ id: 'obs-cluster', type: 'circle', source: 'obs', filter: ['has', 'point_count'], paint: { 'circle-color': '#3f86c8', 'circle-opacity': 0.85, 'circle-radius': ['step', ['get', 'point_count'], 15, 20, 19, 80, 24], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
       m.addLayer({ id: 'obs-count', type: 'symbol', source: 'obs', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#fff' } });
       m.addLayer({ id: 'obs-pt', type: 'circle', source: 'obs', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': GROUP_COLOR_EXPR, 'circle-radius': 6, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
       m.on('click', 'obs-cluster', async (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ['obs-cluster'] })[0];
-        const z = await m.getSource('obs').getClusterExpansionZoom(f.properties.cluster_id);
-        m.easeTo({ center: f.geometry.coordinates, zoom: z + 0.5 });
+        const src = m.getSource('obs');
+        const z = await src.getClusterExpansionZoom(f.properties.cluster_id);
+        if (z <= 18 && m.getZoom() < 17.5) { m.easeTo({ center: f.geometry.coordinates, zoom: Math.min(z + 0.5, 18) }); return; }
+        // Các điểm trùng/gần như trùng toạ độ không tách ra được: liệt kê trong khung thông tin.
+        const leaves = await src.getClusterLeaves(f.properties.cluster_id, 30, 0);
+        const box = document.createElement('div');
+        box.style.cssText = 'max-height:220px;overflow:auto;font-size:13px';
+        const head = document.createElement('b'); head.textContent = `${f.properties.point_count} ghi nhận tại vị trí này`; box.appendChild(head);
+        const ul = document.createElement('ul'); ul.style.cssText = 'margin:6px 0 0;padding-left:16px';
+        for (const lf of leaves) { const li = document.createElement('li'); li.textContent = `${lf.properties.name}${lf.properties.dateLabel ? ` · ${lf.properties.dateLabel}` : ''}`; ul.appendChild(li); }
+        box.appendChild(ul);
+        new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setLngLat(f.geometry.coordinates).setDOMContent(box).addTo(m);
       });
       m.on('click', 'obs-pt', (e) => {
         new maplibregl.Popup({ offset: 8, maxWidth: '240px' }).setLngLat(e.features[0].geometry.coordinates).setDOMContent(popupNode(e.features[0].properties)).addTo(m);
@@ -167,7 +177,7 @@ export default function MapPage({ tour = false }) {
 
   // ── Toàn màn hình ──
   useEffect(() => {
-    const m = map.current; if (m) setTimeout(() => m.resize(), 50);
+    const m = map.current; if (m) setTimeout(() => { m.resize(); m.fitBounds(PENINSULA, { padding: 20, duration: 0 }); }, 80);
     const esc = (e) => { if (e.key === 'Escape') setFs(false); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
@@ -191,7 +201,8 @@ export default function MapPage({ tour = false }) {
       if (f.geometry?.type === 'Point' && fold(f.properties?.ten).includes(k)) found.push({ label: f.properties.ten, sub: l.label, center: f.geometry.coordinates });
     }
     let sps = [];
-    try { sps = (await api('/species', { q: t })).filter((x) => !present || present.species.has(x.id)).slice(0, 6); } catch { /* bỏ qua */ }
+    try { const sq = (v) => fold(v).replace(/\s+/g, ''); const kq = sq(t);
+      sps = (await api('/species', { q: t })).filter((x) => (!present || present.species.has(x.id)) && [x.name, x.scientificName, x.enName].some((n) => sq(n).includes(kq))).slice(0, 6); } catch { /* bỏ qua */ }
     setHits([...found.slice(0, 6), ...sps.map((s) => ({ label: s.name, sub: s.scientificName, species: s.id }))]);
     if (!found.length && !sps.length) setHits([{ label: 'Không tìm thấy', none: true }]);
   };
@@ -208,6 +219,8 @@ export default function MapPage({ tour = false }) {
   return (
     <>
       <PageHead title={tour ? 'Bản đồ tham quan Sơn Trà' : 'Bản đồ ghi nhận'} lead={tour ? 'Tuyến tham quan, điểm dừng chân và các địa danh trên bán đảo. Bấm vào điểm để xem thông tin; vị trí mang tính tham khảo.' : 'Các điểm ghi nhận loài đã được xác thực trên bán đảo Sơn Trà.'} />
+      <div className="map-layout">
+        <aside className="map-side">
       {!tour && <div className="filters card pad">
         <label>Nhóm
           <select value={group} onChange={(e) => set('group', e.target.value)}>
@@ -234,6 +247,32 @@ export default function MapPage({ tour = false }) {
         {speciesId && <button type="button" className="btn alt" onClick={() => set('species', '')}>Bỏ lọc theo loài</button>}
         <span className="muted" aria-live="polite">{res.loading ? 'Đang tải…' : `${(points?.length ?? 0).toLocaleString('vi-VN')} điểm`}</span>
       </div>}
+        {LAYERS.length > 0 && <details className="card pad side-details" open>
+          <summary><h2>Lớp bản đồ</h2></summary>
+          <div className="layer-list">
+            {LAYERS.map((l) => (
+              <label key={l.id}>
+                <input type="checkbox" checked={vis[l.id]} onChange={(e) => setVis({ ...vis, [l.id]: e.target.checked })} />
+                <span style={{ flex: 1 }}>{l.label}</span>
+                <input type="range" min="10" max="100" value={op[l.id]} aria-label={`Độ trong suốt: ${l.label}`} onChange={(e) => setOp({ ...op, [l.id]: Number(e.target.value) })} />
+              </label>
+            ))}
+          </div>
+          <p className="note">Lớp có chữ "minh hoạ" chưa phải ranh giới chính thức, đang chờ Hạt Kiểm lâm xác nhận. Đường bờ, đường giao thông: © OpenStreetMap contributors.</p>
+        </details>}
+        {!tour && <section className="card pad">
+          <h2>Chú giải</h2>
+          <ul className="legend">{shownGroups.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
+          {withheld?.total > 0 && (
+            <p className="notice" style={{ marginTop: 12 }}>
+              {withheld.total.toLocaleString('vi-VN')} ghi nhận của các loài được bảo vệ không hiển thị vị trí để tránh bị săn bắt
+              {Object.keys(withheld.byArea).length > 0 && <> (theo khu vực: {Object.entries(withheld.byArea).map(([a, n]) => `${a} ${n}`).join('; ')})</>}.
+              {' '}{user ? <>Cán bộ cần xem có thể <Link to="/loai?redBook=any">gửi đề nghị theo từng loài</Link>.</> : <>Cán bộ có tài khoản <Link to="/gui-ghi-nhan">đăng nhập</Link> để gửi đề nghị xem.</>}
+            </p>
+          )}
+        </section>}
+        </aside>
+        <div className="map-main">
       {!tour && res.error && <ErrorBox error={res.error} />}
       {mapErr && <ErrorBox error={new Error('Không khởi tạo được bản đồ (trình duyệt không hỗ trợ WebGL).')} />}
       <div className={`map-wrap ${fs ? 'fs' : ''}`} ref={wrap}>
@@ -249,31 +288,7 @@ export default function MapPage({ tour = false }) {
           )}
         </div>
       </div>
-      <div className="g2">
-        {LAYERS.length > 0 && <section className="card pad">
-          <h2>Lớp bản đồ</h2>
-          <div className="layer-list">
-            {LAYERS.map((l) => (
-              <label key={l.id}>
-                <input type="checkbox" checked={vis[l.id]} onChange={(e) => setVis({ ...vis, [l.id]: e.target.checked })} />
-                <span style={{ flex: 1 }}>{l.label}</span>
-                <input type="range" min="10" max="100" value={op[l.id]} aria-label={`Độ trong suốt: ${l.label}`} onChange={(e) => setOp({ ...op, [l.id]: Number(e.target.value) })} />
-              </label>
-            ))}
-          </div>
-          <p className="note">Lớp có chữ "minh hoạ" chưa phải ranh giới chính thức, đang chờ Hạt Kiểm lâm xác nhận. Đường bờ, đường giao thông: © OpenStreetMap contributors.</p>
-        </section>}
-        {!tour && <section className="card pad">
-          <h2>Chú giải</h2>
-          <ul className="legend">{shownGroups.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
-          {withheld?.total > 0 && (
-            <p className="notice" style={{ marginTop: 12 }}>
-              {withheld.total.toLocaleString('vi-VN')} ghi nhận của các loài được bảo vệ không hiển thị vị trí để tránh bị săn bắt
-              {Object.keys(withheld.byArea).length > 0 && <> (theo khu vực: {Object.entries(withheld.byArea).map(([a, n]) => `${a} ${n}`).join('; ')})</>}.
-              {' '}{user ? <>Cán bộ cần xem có thể <Link to="/loai?redBook=any">gửi đề nghị theo từng loài</Link>.</> : <>Cán bộ có tài khoản <Link to="/gui-ghi-nhan">đăng nhập</Link> để gửi đề nghị xem.</>}
-            </p>
-          )}
-        </section>}
+      </div>
       </div>
     </>
   );

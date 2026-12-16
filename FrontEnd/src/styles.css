@@ -249,7 +249,7 @@ kbd{font:500 11px/1 Roboto,sans-serif;padding:3px 6px;border:1px solid #c3d5e6;b
 .act .btn svg{margin-right:2px}
 
 /* bản đồ: lấp đầy chiều cao màn hình */
-@media (min-width:900px){.map{height:max(520px,calc(100vh - 300px))}}
+
 
 /* nút lên đầu trang */
 .to-top{position:fixed;right:18px;bottom:22px;z-index:40;width:46px;height:46px;border-radius:50%;border:0;background:var(--btn);color:#fff;box-shadow:0 4px 14px #1b2b3b44;cursor:pointer;display:grid;place-items:center}
@@ -359,6 +359,26 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
 .form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}
+
+/* Bản đồ ghi nhận: thanh bên (bộ lọc, lớp, chú giải) cố định bên trái, bản đồ chiếm phần còn lại. */
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.map-side{display:grid;gap:12px;align-content:start;position:relative;z-index:6}
+.map-side .filters{display:grid;gap:10px}.map-side .filters label{flex:none}
+.map-side .filters .search-map{flex:none}
+.map-side .layer-list label{flex-wrap:wrap}.map-side .layer-list input[type=range]{width:90px}
+.side-details>summary{cursor:pointer;list-style:none}.side-details>summary::-webkit-details-marker{display:none}.side-details>summary h2{display:inline;margin:0}
+.side-details>summary::after{content:"▾";float:right;color:var(--mute)}.side-details:not([open])>summary::after{content:"▸"}
+.map-main{min-width:0}
+.map{height:70vh;min-height:360px}
+@media (min-width:900px){
+  .map-layout{grid-template-columns:320px minmax(0,1fr)}
+  .map-side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;padding-right:2px}
+  .map{height:calc(100vh - 150px);min-height:520px}
+}
+/* Toàn màn hình: bản đồ phủ kín khung. */
+.map-wrap.fs{display:flex;flex-direction:column}
+.map-wrap.fs .map-box{flex:1;min-height:0;border-radius:0}
+.map-wrap.fs .map{height:100%;min-height:0}
 .sp-pick{position:relative;display:grid;gap:6px}.sp-pick>label,.sp-pick>.lbl{font-weight:500}
 .sp-list{position:absolute;z-index:30;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0f2a4a26;max-height:320px;overflow:auto}
 .sp-list li{padding:9px 12px;border-radius:8px;cursor:pointer}.sp-list li.on{background:var(--sky)}.sp-list li.other{border-top:1px solid var(--line);margin-top:4px;color:var(--deep)}
