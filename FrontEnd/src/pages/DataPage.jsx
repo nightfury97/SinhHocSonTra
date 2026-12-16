@@ -1,6 +1,6 @@
 import { useApi } from '../useApi.js';
 import { mediaUrl } from '../api.js';
-import { Async, BarList, Columns, PageHead } from '../ui.jsx';
+import { Async, BarList, Columns } from '../ui.jsx';
 import { GROUPS, STATUS } from '../taxa.js';
 import { SourcesSection } from './Records.jsx';
 
@@ -29,14 +29,14 @@ function Phenology() {
 const STATUS_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD', 'NE', 'HERITAGE'];
 const LEVEL = { GOOD: 'Tốt', GOOD_2: 'Khá tốt', FAIR: 'Trung bình', POOR: 'Kém' };
 
-export default function DataPage() {
+export default function DataPanel() {
   const charts = useApi('/dashboard/charts');
   const env = useApi('/dashboard/env-stations');
   const sets = useApi('/datasets/public');
 
   return (
     <>
-      <PageHead title="Số liệu và dữ liệu mở" lead="Tổng hợp từ các ghi nhận đã xác thực. Số bản ghi phản ánh công sức khảo sát, không phải độ phong phú của loài." />
+      <p className="lead">Tổng hợp từ các ghi nhận đã xác thực. Số bản ghi phản ánh công sức khảo sát, không phải độ phong phú của loài.</p>
       <Async res={charts}>{(c) => (
         <>
           <ul className="legend">{GROUPS.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
