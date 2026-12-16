@@ -254,25 +254,9 @@ function CoordsTab({ user }) {
   );
 }
 
-const TABS = [
-  ['data', 'Nhập dữ liệu', DatasetsTab],
-  ['prop', 'Phiếu sửa hồ sơ', ProposalsTab],
-  ['coords', 'Toạ độ loài', CoordsTab],
+/** Các mục thuộc nhóm "Xử lý hồ sơ" trong trang Quản trị hệ thống. */
+export const HS_TABS = [
+  ['hs-data', 'Nhập dữ liệu', DatasetsTab],
+  ['hs-prop', 'Phiếu sửa hồ sơ', ProposalsTab],
+  ['hs-coords', 'Toạ độ loài', CoordsTab],
 ];
-
-export default function Manage() {
-  const { user, ready } = useAuth();
-  const [sp, setSp] = useSearchParams();
-  const tab = TABS.some((t) => t[0] === sp.get('tab')) ? sp.get('tab') : TABS[0][0];
-  const setTab = (k) => setSp(k === TABS[0][0] ? {} : { tab: k }, { replace: true });
-  if (!ready) return null;
-  if (!isStaff(user)) return <><PageHead title="Bàn làm việc" /><Empty>Trang dành cho cán bộ có tài khoản. <Link to="/gui-ghi-nhan">Đăng nhập</Link></Empty></>;
-  const Cur = TABS.find((t) => t[0] === tab)[2];
-  return (
-    <>
-      <PageHead title="Bàn làm việc" lead={`Xin chào ${user.name} · ${USER_ROLE[user.role]}. Công việc chuyên môn hằng ngày: nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
-      <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
-      <div style={{ display: 'grid', gap: 14 }}><Cur user={user} /></div>
-    </>
-  );
-}

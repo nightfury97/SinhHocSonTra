@@ -10,7 +10,7 @@ import { useAuth } from './auth.jsx';
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 // Danh sách chức năng tìm được trong ô tìm kiếm: [đường dẫn | hành động, tên, mô tả, biểu tượng, nhóm, từ khoá, điều kiện]
-// Nhóm "Trong trang chủ" cuộn tới mục tương ứng; nhóm Bàn làm việc / Quản trị chỉ hiện với tài khoản có quyền.
+// Nhóm "Trong trang chủ" cuộn tới mục tương ứng; nhóm Xử lý hồ sơ / Quản trị chỉ hiện với tài khoản có quyền.
 const FUNCS = [
   // Trang
   ['/', 'Trang chủ', 'Tìm kiếm nhanh, số liệu, loài hôm nay', 'home', 'Trang', 'tong quan chu dau'],
@@ -39,12 +39,11 @@ const FUNCS = [
   ['/dang-nhap', 'Đăng nhập', 'Dành cho cán bộ, cộng tác viên', 'plus', 'Tài khoản', 'tai khoan login', 'guest'],
   ['/tai-khoan', 'Tài khoản của tôi', 'Sửa tên, email, đổi mật khẩu', 'plus', 'Tài khoản', 'thong tin ho so doi mat khau email ten', 'login'],
   ['@logout', 'Đăng xuất', '', 'plus', 'Tài khoản', 'thoat logout', 'login'],
-  // Bàn làm việc (cán bộ)
-  ['/quan-ly', 'Bàn làm việc', 'Việc chuyên môn hằng ngày', 'list', 'Bàn làm việc', 'quan ly can bo nghiep vu', 'staff'],
-  ['/tin-tuc', 'Viết và đăng tin bài', 'Mở Tin tức, mục Viết bài', 'news', 'Bàn làm việc', 'soan bai viet dang tin tuc', 'staff'],
-  ['/quan-ly?tab=data', 'Nhập bộ dữ liệu', 'Nhập file Excel/CSV, gửi duyệt', 'chart', 'Bàn làm việc', 'import nhap excel csv bo du lieu', 'staff'],
-  ['/quan-ly?tab=prop', 'Phiếu sửa hồ sơ loài', 'Đề xuất chỉnh sửa, duyệt phiếu', 'list', 'Bàn làm việc', 'de xuat chinh sua ho so duyet phieu', 'staff'],
-  ['/quan-ly?tab=coords', 'Quyền xem toạ độ loài', 'Đề nghị và duyệt xem vị trí loài được bảo vệ', 'map', 'Bàn làm việc', 'toa do vi tri bao ve quyen', 'staff'],
+  // Xử lý hồ sơ (cán bộ)
+  ['/quan-tri?tab=hs-data', 'Xử lý hồ sơ: Nhập bộ dữ liệu', 'Nhập file Excel/CSV, gửi duyệt', 'chart', 'Xử lý hồ sơ', 'import nhap excel csv bo du lieu ho so', 'staff'],
+  ['/quan-tri?tab=hs-prop', 'Phiếu sửa hồ sơ loài', 'Đề xuất chỉnh sửa, duyệt phiếu', 'list', 'Xử lý hồ sơ', 'de xuat chinh sua ho so duyet phieu', 'staff'],
+  ['/quan-tri?tab=hs-coords', 'Quyền xem toạ độ loài', 'Đề nghị và duyệt xem vị trí loài được bảo vệ', 'map', 'Xử lý hồ sơ', 'toa do vi tri bao ve quyen', 'staff'],
+  ['/tin-tuc', 'Viết và đăng tin bài', 'Mở Tin tức, mục Viết bài', 'news', 'Xử lý hồ sơ', 'soan bai viet dang tin tuc', 'staff'],
   // Quản trị hệ thống (admin)
   ['/quan-tri', 'Quản trị hệ thống: Tổng quan', 'Việc chờ xử lý, thống kê', 'chart', 'Quản trị', 'admin tong quan', 'admin'],
   ['/quan-tri?tab=data', 'Danh mục dữ liệu', 'Thêm, sửa, ẩn, xoá loài; duyệt ghi nhận; bộ dữ liệu', 'list', 'Quản trị', 'them sua xoa loai ghi nhan bo du lieu quan ly du lieu', 'admin'],
