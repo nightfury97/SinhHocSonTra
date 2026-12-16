@@ -26,6 +26,8 @@ export function serializeImage(img: SpeciesImage) {
     isPrimary: img.isPrimary,
     sortOrder: img.sortOrder,
     createdAt: img.createdAt,
+    takenAt: img.takenAt,
+    camera: img.camera,
   };
 }
 

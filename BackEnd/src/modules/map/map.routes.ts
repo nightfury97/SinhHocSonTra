@@ -71,6 +71,11 @@ router.get(
         area: true,
         count: true,
         observedAt: true,
+        dateLabel: true,
+        recordedBy: true,
+        coordSource: true,
+        coordUncertaintyM: true,
+        dataset: { select: { name: true } },
         basisOfRecord: true,
         place: true,
         species: {

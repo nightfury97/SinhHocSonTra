@@ -284,7 +284,38 @@ function System() {
   );
 }
 
-const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['sys', 'Hệ thống']];
+const QA_LABEL = {
+  eventDate_rebuilt_from_year_month_day: 'Ngày dựng lại từ năm/tháng/ngày', vernacular_not_resolved: 'Tên Việt chưa tra được tên khoa học', filename_fuzzy_match: 'Ảnh khớp tên file gần đúng',
+  media_unidentified: 'Ảnh chưa định danh', image_from_excel_embedded: 'Ảnh nhúng trong Excel (độ phân giải thấp)', person_name_normalised: 'Tên người đã chuẩn hoá', duplicate_plot_tree_number: 'Trùng số thứ tự cây trong ô',
+  name_from_vernacular_lookup: 'Tên khoa học tra từ tên Việt', duplicate_of_existing_record: 'Trùng bản ghi đã có', media_not_found: 'Không tìm thấy file ảnh', coordinate_invalid_generalised: 'Toạ độ sai, dùng toạ độ đại diện',
+  exif_gps_outside_SonTra: 'GPS trong ảnh nằm ngoài Sơn Trà', record_from_filename_only: 'Bản ghi chỉ dựa vào tên file', elevation_suspicious: 'Độ cao bất thường', plot_coordinate_invalid: 'Toạ độ ô không hợp lệ',
+  vernacular_match_not_exact: 'Tên Việt khớp không chính xác', internet_image_not_used_as_evidence: 'Ảnh Internet không dùng làm bằng chứng',
+};
+
+/** Các vấn đề dữ liệu do CSDL Darwin Core ghi nhận, để chủ dữ liệu soát lại. */
+function Quality() {
+  const [flag, setFlag] = useState('');
+  const res = useApi(`/admin/qa${flag ? `?flag=${encodeURIComponent(flag)}` : ''}`);
+  return (
+    <Async res={res}>{(d) => (
+      <section className="card pad">
+        <h2>Chất lượng dữ liệu (CSDL Darwin Core)</h2>
+        <p className="note">Các cờ do người lập CSDL ghi nhận. Cần chủ dữ liệu xác nhận hoặc sửa ở file gốc rồi nạp lại.</p>
+        <div className="row">
+          <button type="button" className={`chip${flag === '' ? ' on' : ''}`} onClick={() => setFlag('')}>Tất cả ({fmtNum(d.byFlag.reduce((a, f) => a + f.count, 0))})</button>
+          {d.byFlag.map((f) => <button key={f.flag} type="button" className={`chip${flag === f.flag ? ' on' : ''}`} onClick={() => setFlag(f.flag)}>{QA_LABEL[f.flag] || f.flag} ({f.count})</button>)}
+        </div>
+        <div className="table-wrap"><table>
+          <thead><tr><th>Loại</th><th>Bảng</th><th>Mã bản ghi</th><th>Chi tiết</th></tr></thead>
+          <tbody>{d.items.map((q) => <tr key={q.id}><td>{QA_LABEL[q.flag] || q.flag}</td><td>{q.tableName}</td><td><small>{q.recordCode}</small></td><td>{q.detail}</td></tr>)}</tbody>
+        </table></div>
+        {d.items.length >= 300 && <p className="note">Chỉ hiển thị 300 dòng đầu; lọc theo loại để xem các dòng còn lại.</p>}
+      </section>
+    )}</Async>
+  );
+}
+
+const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['qa', 'Chất lượng dữ liệu'], ['sys', 'Hệ thống']];
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -300,6 +331,7 @@ export default function Admin() {
         {tab === 'over' && <Overview goNews={() => setTab('news')} />}
         {tab === 'news' && <News user={user} />}
         {tab === 'users' && <Users me={user.id} />}
+        {tab === 'qa' && <Quality />}
         {tab === 'sys' && <System />}
       </div>
     </>

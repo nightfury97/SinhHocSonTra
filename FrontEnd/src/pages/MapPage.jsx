@@ -6,7 +6,7 @@ import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorBox, PageHead } from '../ui.jsx';
-import { GROUPS, GROUP, fmtDate } from '../taxa.js';
+import { GROUPS, GROUP, fmtWhen } from '../taxa.js';
 
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL || 'https://map.qk4.baga.vn/styles/basic-preview/style.json';
 const CENTER = [108.272, 16.118];
@@ -64,8 +64,10 @@ function popupNode(p) {
   const h = document.createElement('b'); h.textContent = p.name || ''; d.append(h);
   const e = document.createElement('em'); e.textContent = p.scientificName || ''; d.append(e);
   const m = document.createElement('span');
-  m.textContent = [p.place, p.count ? `${p.count} cá thể` : '', fmtDate(p.observedAt)].filter(Boolean).join(' · ');
+  m.textContent = [p.place, p.count ? `${p.count} cá thể` : '', fmtWhen(p)].filter(Boolean).join(' · ');
   d.append(m);
+  const extra = [p.recordedBy ? `Người ghi: ${p.recordedBy}` : '', p.source ? `Nguồn: ${String(p.source).split(' – ')[0]}` : '', p.unc ? `Sai số vị trí ±${p.unc} m` : ''].filter(Boolean);
+  if (extra.length) { const x = document.createElement('small'); x.textContent = extra.join(' · '); x.style.display = 'block'; d.append(x); }
   const a = document.createElement('a'); a.href = `#/loai/${p.speciesId}`; a.textContent = 'Xem loài →'; d.append(a);
   return d;
 }
@@ -178,7 +180,7 @@ export default function MapPage() {
     if (!m || !ready || !points) return;
     const features = points.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
-      properties: { id: p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt },
+      properties: { id: p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt, dateLabel: p.dateLabel, recordedBy: p.recordedBy, coordSource: p.coordSource, unc: p.coordUncertaintyM, source: p.dataset?.name },
     }));
     m.getSource('obs').setData({ type: 'FeatureCollection', features });
     if (features.length) {

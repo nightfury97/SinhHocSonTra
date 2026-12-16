@@ -16,6 +16,7 @@
     "seed": "ts-node prisma/seed.ts",
     "import": "ts-node --transpile-only src/scripts/importData.ts",
     "import:prod": "node dist/scripts/importData.js",
+    "import:dwc": "ts-node --transpile-only src/scripts/importDwc.ts",
     "import:names": "ts-node --transpile-only src/scripts/importNames.ts",
     "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
     "fetch:images": "ts-node --transpile-only src/scripts/fetchOpenImages.ts",
