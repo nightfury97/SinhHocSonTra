@@ -160,7 +160,7 @@ export default function SpeciesDetail() {
                 {cur?.credit && <span className="img-credit">© {cur.credit}</span>}
 >>>>>>> Stashed changes
               </div>
-              {cur && <p className="cap">{cur.caption} <small>Nguồn ảnh: {cur.credit || 'chưa ghi tác giả'}{cur.license ? ` · ${cur.license}` : ''} · CSDL Darwin Core Sơn Trà</small></p>}
+              {cur && <p className="cap">{cur.caption} <small>Nguồn ảnh: {cur.credit || 'chưa ghi tác giả'} · CSDL Darwin Core Sơn Trà</small></p>}
               {imgs.length > 1 && (
                 <div className="thumbs">
                   {imgs.map((im, i) => (

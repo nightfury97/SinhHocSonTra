@@ -65,8 +65,8 @@ export default function DataPage() {
         <p><a className="btn" href={mediaUrl('/api/export/darwin-core.csv')} download>Tải Darwin Core (CSV)</a></p>
         <Async res={sets}>{(list) => list.length > 0 && (
           <div className="table-wrap"><table>
-            <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Giấy phép</th><th>Bản ghi</th></tr></thead>
-            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d.license || 'Chưa có thông tin'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
+            <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Bản ghi</th></tr></thead>
+            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
           </table></div>
         )}</Async>
       </section>
