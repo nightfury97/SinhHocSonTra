@@ -174,11 +174,11 @@ export default function App() {
             <Route path="/gioi-thieu" element={<Navigate to="/" replace />} />
             <Route path="/loai" element={<SpeciesList />} />
             <Route path="/loai/:id" element={<SpeciesDetail />} />
-            <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
+            <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage key="obs" /></Suspense>} />
             <Route path="/so-lieu" element={<DataHub />} />
             <Route path="/tai-lieu" element={<Navigate to="/so-lieu?tab=tai-lieu" replace />} />
             <Route path="/tham-quan" element={<Navigate to="/" replace />} />
-            <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage tour /></Suspense>} />
+            <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage key="tour" tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
             <Route path="/quan-ly" element={<Manage />} />
