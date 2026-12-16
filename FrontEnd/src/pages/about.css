@@ -7,7 +7,7 @@
 .ab-h3{margin:14px 0 0;font-size:1.35rem}
 .ab p{margin:0 0 .8em;max-width:72ch}.ab .lead{max-width:76ch}.center-t{margin-inline:auto;text-align:center}
 .ab-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:center}.ab-split.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-.ab .rv{opacity:0}.ab .rv.in{opacity:1;animation:abrv .75s var(--d,0ms) cubic-bezier(.2,.7,.2,1) backwards}
+.ab .rv{opacity:0}.ab .rv[data-in]{opacity:1;animation:abrv .75s var(--d,0ms) cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes abrv{from{opacity:0;transform:perspective(900px) translate3d(0,34px,-60px) rotateX(10deg)}}
 
 /* nghiêng 3D theo con trỏ */
@@ -110,7 +110,7 @@
 .loss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;text-align:center}
 @property --pp{syntax:'<number>';inherits:false;initial-value:0}
 .gauge{--pp:0;width:min(170px,100%);aspect-ratio:1;margin:0 auto;border-radius:50%;position:relative;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--pp) * 1%),#e9f0f7 0);transition:--pp 1.6s cubic-bezier(.2,.7,.2,1);box-shadow:0 12px 26px #1b2b3b26}
-.rv.in .gauge{--pp:var(--p)}
+.rv[data-in] .gauge{--pp:var(--p)}
 .gauge::before{content:"";position:absolute;inset:16px;border-radius:50%;background:#fff;box-shadow:inset 0 3px 8px #1b2b3b22}.gauge b{position:relative;font-size:2.1rem;color:var(--c)}
 .loss p{margin:.7em auto 0;font-size:15px}
 .cards3d{display:grid;gap:26px;padding-bottom:10px}
