@@ -38,7 +38,7 @@ main.wrap{padding-top:20px;padding-bottom:40px;display:grid;gap:22px;align-conte
 .pad{padding:16px 18px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-.page-head h1{margin-bottom:.2em}.lead{color:var(--mute);margin:0;max-width:70ch}
+.page-head h1{margin-bottom:.2em}.lead{color:var(--mute);margin:0;max-width:92ch}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .sec-head h2{margin:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -359,6 +359,11 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
 .form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}
+/* Chữ mô tả: không để lại một hai chữ lẻ ở dòng cuối; câu ngắn thì chia đều các dòng. */
+.lead,.note,.muted,.page-head p,.sec-intro p,.spot .blurb,.card>p,.notice,.tourmap-cta p,.ab-head .lead,.sea-i small,.cons-panel p{text-wrap:balance}
+p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
+/* Nhãn ngắn (chip, huy hiệu, tab, nút, chú giải) không bị bẻ giữa cụm từ. */
+.chip,.badge,.fchip,.gtabs button,.tabs button,.legend li,.seg button,.qk b{white-space:nowrap}
 /* Ảnh trong ô luôn cùng khung 4:3, ảnh phủ kín (cắt), không phụ thuộc kích thước gốc. */
 .sp-img{position:relative;overflow:hidden;aspect-ratio:4/3;width:100%}
 .sp-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
