@@ -305,6 +305,7 @@ model Observation {
   reviewedAt    DateTime?
   createdAt     DateTime          @default(now())
   mapPin        MapPin?
+  photos        ObservationPhoto[]
 
   // ── Theo CSDL Darwin Core ──
   eventId           String?
@@ -610,4 +611,18 @@ model QaFlag {
   detail     String @db.Text
 
   @@index([flag])
+}
+
+/// Ảnh người gửi đính kèm ghi nhận (đã chuẩn hoá WebP, bỏ EXIF/GPS).
+model ObservationPhoto {
+  id            String      @id @default(cuid())
+  observationId String
+  observation   Observation @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  fileKey       String      @unique
+  width         Int?
+  height        Int?
+  sourceHash    String?
+  createdAt     DateTime    @default(now())
+
+  @@index([observationId])
 }

@@ -39,7 +39,7 @@ export const IMAGE_ORDER: Prisma.SpeciesImageOrderByWithRelationInput[] = [{ isP
  * thu về tối đa 2000 px + ảnh nhỏ 480 px vuông (cắt theo vùng nổi bật), lưu WebP.
  * sharp mặc định KHÔNG ghi lại metadata → EXIF/GPS bị loại bỏ.
  */
-export async function storeImage(buffer: Buffer, slug: string) {
+export async function storeImage(buffer: Buffer, slug: string, dir: string = KEY_DIR) {
   let meta: sharp.Metadata;
   try {
     meta = await sharp(buffer).metadata();
@@ -63,17 +63,17 @@ export async function storeImage(buffer: Buffer, slug: string) {
       .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: 'cover', position: sharp.strategy.attention })
       .webp({ quality: 78 })
       .toBuffer();
-    await storage.put(`${KEY_DIR}/${fileKey}.webp`, full.data, 'image/webp');
-    await storage.put(`${KEY_DIR}/${fileKey}-thumb.webp`, thumb, 'image/webp');
+    await storage.put(`${dir}/${fileKey}.webp`, full.data, 'image/webp');
+    await storage.put(`${dir}/${fileKey}-thumb.webp`, thumb, 'image/webp');
     return { fileKey, width: full.info.width, height: full.info.height };
   } catch (err) {
-    await removeImageFiles(fileKey).catch(() => undefined);
+    await removeImageFiles(fileKey, dir).catch(() => undefined);
     throw err;
   }
 }
 
-export async function removeImageFiles(fileKey: string) {
-  await Promise.all([storage.remove(`${KEY_DIR}/${fileKey}.webp`), storage.remove(`${KEY_DIR}/${fileKey}-thumb.webp`)]);
+export async function removeImageFiles(fileKey: string, dir: string = KEY_DIR) {
+  await Promise.all([storage.remove(`${dir}/${fileKey}.webp`), storage.remove(`${dir}/${fileKey}-thumb.webp`)]);
 }
 
 /** Thêm ảnh cho loài; ảnh đầu tiên tự thành ảnh đại diện. */

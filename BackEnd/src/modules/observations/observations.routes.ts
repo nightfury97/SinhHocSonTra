@@ -1,4 +1,6 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import { createHash } from 'node:crypto';
+import { storeImage, removeImageFiles } from '../species/images';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../middleware/asyncHandler';
@@ -9,6 +11,12 @@ import { canSeeCoords, createAuditor, loadAccess, type ViewerAccess } from '../c
 import { BASIS_OF_RECORD, OBSERVATION_STATUSES, parseEnumParam, parseIntParam, parsePaging } from '../../utils/enums';
 
 const router = Router();
+
+const PHOTO_DIR = 'obs';
+const MAX_PHOTOS = 4;
+const photoOut = (p: { id: string; fileKey: string; width: number | null; height: number | null }) => ({
+  id: p.id, url: `/api/media/${PHOTO_DIR}/${p.fileKey}.webp`, thumbUrl: `/api/media/${PHOTO_DIR}/${p.fileKey}-thumb.webp`, width: p.width, height: p.height,
+});
 
 const observationSchema = z.object({
   speciesId: z.string().min(1),
@@ -60,6 +68,7 @@ router.get(
           species: { select: { id: true, name: true, scientificName: true, tag: true, group: true, protectionLevel: true } },
           observer: { select: { id: true, name: true } },
           dataset: { select: { id: true, code: true, name: true } },
+          photos: { orderBy: { createdAt: 'asc' } },
         },
         orderBy: { observedAt: 'desc' },
         skip,
@@ -70,7 +79,7 @@ router.get(
 
     const access = await loadAccess(req.user);
     const audit = createAuditor(access, 'coords.view.observations');
-    const safe = items.map((o) => redact(o, access, audit));
+    const safe = items.map((o) => redact({ ...o, photos: o.photos.map(photoOut) }, access, audit));
     await audit.flush();
     res.json({ items: safe, total, page, pageSize });
   })
@@ -106,6 +115,41 @@ router.post(
   })
 );
 
+/** Đính kèm ảnh vào ghi nhận của chính mình (gửi nguyên bytes ảnh trong body). Tối đa 4 ảnh. */
+router.post(
+  '/:id/photos',
+  authenticate,
+  express.raw({ type: () => true, limit: '15mb' }),
+  asyncHandler(async (req, res) => {
+    const obs = await prisma.observation.findUnique({ where: { id: req.params.id }, select: { id: true, observerId: true, status: true } });
+    if (!obs) throw ApiError.notFound('Observation not found');
+    if (obs.observerId !== req.user!.id && req.user!.role !== 'ADMIN') throw ApiError.forbidden('Chỉ người gửi mới được thêm ảnh.');
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) throw ApiError.badRequest('Empty file body');
+    if ((await prisma.observationPhoto.count({ where: { observationId: obs.id } })) >= MAX_PHOTOS) throw ApiError.badRequest(`Tối đa ${MAX_PHOTOS} ảnh cho mỗi ghi nhận.`);
+    const sourceHash = createHash('sha256').update(req.body).digest('hex');
+    if (await prisma.observationPhoto.findFirst({ where: { observationId: obs.id, sourceHash }, select: { id: true } })) throw ApiError.conflict('Ảnh này đã được đính kèm.');
+    const stored = await storeImage(req.body, 'ghi-nhan', PHOTO_DIR);
+    try {
+      const photo = await prisma.observationPhoto.create({ data: { observationId: obs.id, ...stored, sourceHash } });
+      res.status(201).json(photoOut(photo));
+    } catch (e) { await removeImageFiles(stored.fileKey, PHOTO_DIR); throw e; }
+  })
+);
+
+router.delete(
+  '/:id/photos/:photoId',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const photo = await prisma.observationPhoto.findUnique({ where: { id: req.params.photoId }, include: { observation: { select: { id: true, observerId: true, status: true } } } });
+    if (!photo || photo.observationId !== req.params.id) throw ApiError.notFound('Photo not found');
+    const own = photo.observation.observerId === req.user!.id && photo.observation.status === 'PENDING';
+    if (!own && req.user!.role !== 'ADMIN') throw ApiError.forbidden('Không được xoá ảnh này.');
+    await prisma.observationPhoto.delete({ where: { id: photo.id } });
+    await removeImageFiles(photo.fileKey, PHOTO_DIR);
+    res.status(204).send();
+  })
+);
+
 router.patch(
   '/:id/status',
   authenticate,
@@ -125,6 +169,21 @@ router.patch(
   })
 );
 
+/** Quản trị/Kiểm lâm sửa nội dung ghi nhận (địa điểm, ghi chú, số cá thể, toạ độ, ngày). */
+router.patch(
+  '/:id',
+  authenticate,
+  authorize('ADMIN', 'RANGER'),
+  validateBody(observationSchema.omit({ speciesId: true }).extend({ speciesId: z.string().min(1).optional(), lat: z.number().nullable().optional(), lng: z.number().nullable().optional(), count: z.number().int().positive().nullable().optional(), note: z.string().nullable().optional() }).partial()),
+  asyncHandler(async (req, res) => {
+    const existing = await prisma.observation.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    if (!existing) throw ApiError.notFound('Observation not found');
+    const o = await prisma.observation.update({ where: { id: req.params.id }, data: req.body });
+    await prisma.auditLog.create({ data: { userId: req.user!.id, action: 'observation.edit', speciesId: o.speciesId, detail: o.id } }).catch(() => undefined);
+    res.json(o);
+  })
+);
+
 router.delete(
   '/:id',
   authenticate,
@@ -134,7 +193,9 @@ router.delete(
     if (observation.observerId !== req.user!.id && req.user!.role !== 'ADMIN') {
       throw ApiError.forbidden('Cannot delete another user\'s observation');
     }
+    const photos = await prisma.observationPhoto.findMany({ where: { observationId: req.params.id }, select: { fileKey: true } });
     await prisma.observation.delete({ where: { id: req.params.id } });
+    await Promise.all(photos.map((p) => removeImageFiles(p.fileKey, PHOTO_DIR).catch(() => undefined)));
     res.status(204).send();
   })
 );
