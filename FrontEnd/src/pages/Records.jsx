@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
-import { Async, Empty } from '../ui.jsx';
+import { Async } from '../ui.jsx';
 import { BASIS, COORD_SRC, EVENT_TYPE, MEASURE, fmtNum, fmtWhen } from '../taxa.js';
 import { DocLinks, Snippet } from './Library.jsx';
 
@@ -49,10 +49,9 @@ export function SpeciesRecords({ speciesId }) {
   );
 }
 
-/** Trang Dữ liệu: nguồn dữ liệu, đợt khảo sát, tuyến, ô tiêu chuẩn, tài liệu tham khảo. */
+/** Trang Dữ liệu: nguồn dữ liệu, đợt khảo sát, tuyến, ô tiêu chuẩn (tài liệu nằm ở Thư viện tài liệu). */
 export function SourcesSection() {
   const ov = useApi('/dwc/overview');
-  const refs = useApi('/dwc/references');
   return (
     <>
       <Async res={ov}>{(d) => {
@@ -98,15 +97,6 @@ export function SourcesSection() {
           </>
         );
       }}</Async>
-      <Async res={refs}>{(list) => (list.length > 0 ? (
-        <section className="card pad">
-          <h2>Tài liệu tham khảo ({list.length})</h2>
-          <p className="note">{list.filter((r) => r.hasFile).length > 0 ? `${list.filter((r) => r.hasFile).length}/${list.length} tài liệu có thể tải về.` : 'Tệp tài liệu gốc đang được bổ sung.'}</p>
-          <ul className="refs">{list.map((r) => (
-            <li key={r.id}>{r.authors ? `${r.authors}. ` : ''}{r.year ? `(${r.year}). ` : ''}<b>{r.title}</b>{r.publisher ? `. ${r.publisher}` : ''}{r.hasFile && <> · <a className="dl" href={mediaUrl(`/api/dwc/references/${r.id}/file`)} download>Tải tài liệu</a></>}{r.link && /^https?:\/\//.test(r.link) ? <> · <a href={r.link} target="_blank" rel="noopener noreferrer">Liên kết</a></> : ''}</li>
-          ))}</ul>
-        </section>
-      ) : <Empty>Chưa có tài liệu.</Empty>)}</Async>
     </>
   );
 }

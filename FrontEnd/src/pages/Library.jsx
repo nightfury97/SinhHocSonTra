@@ -13,7 +13,7 @@ export function Snippet({ text, hit }) {
 }
 
 export function DocLinks({ doc, page }) {
-  if (!doc.hasFile) return <span className="note">Chưa có tệp để tải</span>;
+  if (!doc.hasFile) return doc.link ? <a href={doc.link} target="_blank" rel="noopener noreferrer">Mở liên kết gốc</a> : <span className="note">Mới có thông tin trích dẫn, chưa có tệp để tải</span>;
   return (
     <span className="row" style={{ gap: 12 }}>
       <a href={fileUrl(doc.id, page, true)} target="_blank" rel="noopener noreferrer">{page ? `Mở tại trang ${page}` : 'Mở tài liệu'}</a>
@@ -22,7 +22,7 @@ export function DocLinks({ doc, page }) {
   );
 }
 
-const meta = (d) => [d.authors, d.year, d.pageCount ? `${d.pageCount} trang` : null].filter(Boolean).join(' · ');
+const meta = (d) => [d.authors, d.year, d.publisher, d.pageCount ? `${d.pageCount} trang` : null].filter(Boolean).join(' · ');
 
 export default function LibraryPanel() {
   const [input, setInput] = useState('');
@@ -35,7 +35,7 @@ export default function LibraryPanel() {
   const res = useApi(`/dwc/library${params.toString() ? `?${params}` : ''}`);
   return (
     <>
-      <p className="lead">Tài liệu gốc về đa dạng sinh học Sơn Trà. Tìm trong toàn văn (không cần gõ dấu), mở thẳng đến trang có nội dung.</p>
+      <p className="lead">Toàn bộ tài liệu tham khảo của CSDL Sơn Trà. Tài liệu có tệp đọc và tải được, tìm trong toàn văn (không cần gõ dấu) và mở thẳng đến trang có nội dung.</p>
       <section className="card pad" style={{ display: 'grid', gap: 12 }}>
         <input type="search" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tìm trong nội dung tài liệu: tên loài, địa danh, từ khoá…" aria-label="Tìm trong tài liệu" />
         <Async res={res}>{(d) => (
