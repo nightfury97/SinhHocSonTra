@@ -10,6 +10,8 @@ import { GROUPS, GROUP, fmtWhen } from '../taxa.js';
 
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL || 'https://map.qk4.baga.vn/styles/basic-preview/style.json';
 const CENTER = [108.272, 16.118];
+// Khung bán đảo Sơn Trà (Tây-Nam, Đông-Bắc): bản đồ luôn mở ở khung này.
+const PENINSULA = [[108.19, 16.065], [108.345, 16.17]];
 const BBOX = { lat: [15.95, 16.25], lng: [108.05, 108.45] };
 
 // Lớp GeoJSON do máy chủ phát (BackEnd/data/geo). Nguồn là gói bàn giao (minh hoạ, chưa xác minh) nên MẶC ĐỊNH KHÔNG hiển thị:
@@ -28,7 +30,6 @@ const OBS_LAYERS = ALL_LAYERS.filter((l) => l.verified);
 // Bản đồ tham quan: tuyến, điểm tham quan và ranh giới (không vẽ điểm ghi nhận loài).
 const TOUR_LAYERS = ALL_LAYERS.filter((l) => ['ranh-gioi-kbt', 'tuyen-tham-quan', 'diem-tham-quan', 'khu-ngam-loai', 'dia-danh'].includes(l.id)).map((l) => ({ ...l, on: ['ranh-gioi-kbt', 'tuyen-tham-quan', 'diem-tham-quan'].includes(l.id), label: l.label.replace(' (minh hoạ)', '') }));
 const OPACITY_PROP = { line: 'line-opacity', fill: 'fill-opacity', circle: 'circle-opacity' };
-const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
 const GROUP_COLOR_EXPR = ['match', ['get', 'group'], ...GROUPS.flatMap((g) => [g.value, g.color]), '#3f86c8'];
 
@@ -40,24 +41,6 @@ function parseXY(t) {
   return { lat, lng, inside: lat >= BBOX.lat[0] && lat <= BBOX.lat[1] && lng >= BBOX.lng[0] && lng <= BBOX.lng[1] };
 }
 const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-const R = 6371008.8;
-const rad = (d) => (d * Math.PI) / 180;
-function dist(a, b) {
-  const dLat = rad(b[1] - a[1]), dLng = rad(b[0] - a[0]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-function area(pts) {
-  if (pts.length < 3) return 0;
-  let s = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], q = pts[(i + 1) % pts.length];
-    s += rad(q[0] - p[0]) * (2 + Math.sin(rad(p[1])) + Math.sin(rad(q[1])));
-  }
-  return Math.abs((s * R * R) / 2);
-}
-const fmtLen = (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`);
-const fmtArea = (m2) => (m2 >= 1e6 ? `${(m2 / 1e6).toFixed(2)} km²` : `${(m2 / 1e4).toFixed(2)} ha`);
 
 function popupNode(p) {
   const d = document.createElement('div');
@@ -110,11 +93,7 @@ export default function MapPage({ tour = false }) {
   const [mapErr, setMapErr] = useState(null);
   const [vis, setVis] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, l.on])));
   const [op, setOp] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, 100])));
-  const [sat, setSat] = useState(false);
   const [fs, setFs] = useState(false);
-  const [measure, setMeasure] = useState({ on: false, pts: [] });
-  const measureRef = useRef(measure);
-  measureRef.current = measure;
   const [q, setQ] = useState('');
   const [hits, setHits] = useState(null);
 
@@ -122,16 +101,13 @@ export default function MapPage({ tour = false }) {
   useEffect(() => {
     let m;
     try {
-      m = new maplibregl.Map({ container: el.current, style: STYLE_URL, center: CENTER, zoom: 11.6, attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors · Esri' } });
+      m = new maplibregl.Map({ container: el.current, style: STYLE_URL, center: CENTER, zoom: 11.6, bounds: PENINSULA, fitBoundsOptions: { padding: 20 }, attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors' } });
     } catch (e) { setMapErr(e); return undefined; }
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     m.on('error', () => {});
     m.on('load', async () => {
-      m.addSource('sat', { type: 'raster', tiles: [SAT], tileSize: 256, maxzoom: 18, attribution: 'Ảnh: Esri World Imagery' });
-      m.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } });
-      m.moveLayer('sat', m.getStyle().layers[1]?.id);
       for (const l of LAYERS) {
         try {
           const data = await api(`/map/layers/${l.id}`);
@@ -142,7 +118,6 @@ export default function MapPage({ tour = false }) {
           else if (l.kind === 'fill') m.addLayer({ id: `ly-${l.id}`, type: 'fill', source: `s-${l.id}`, layout, paint: { 'fill-color': l.color, 'fill-opacity': 0.18 } });
           else m.addLayer({ id: `ly-${l.id}`, type: 'circle', source: `s-${l.id}`, layout, paint: { 'circle-color': l.color, 'circle-radius': 6, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
           if (l.kind !== 'fill') m.on('click', `ly-${l.id}`, (e) => {
-            if (measureRef.current.on) return;
             new maplibregl.Popup({ offset: 8, maxWidth: '260px' }).setLngLat(e.lngLat).setDOMContent(featureNode(e.features[0])).addTo(m);
           });
         } catch { /* một lớp lỗi không làm hỏng cả bản đồ */ }
@@ -157,22 +132,13 @@ export default function MapPage({ tour = false }) {
         m.easeTo({ center: f.geometry.coordinates, zoom: z + 0.5 });
       });
       m.on('click', 'obs-pt', (e) => {
-        if (measureRef.current.on) return;
         new maplibregl.Popup({ offset: 8, maxWidth: '240px' }).setLngLat(e.features[0].geometry.coordinates).setDOMContent(popupNode(e.features[0].properties)).addTo(m);
       });
       for (const id of ['obs-cluster', 'obs-pt']) {
         m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; });
-        m.on('mouseleave', id, () => { m.getCanvas().style.cursor = measureRef.current.on ? 'crosshair' : ''; });
+        m.on('mouseleave', id, () => { m.getCanvas().style.cursor = ''; });
       }
-      m.addSource('measure', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'measure-fill', type: 'fill', source: 'measure', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#e08a3c', 'fill-opacity': 0.15 } });
-      m.addLayer({ id: 'measure-line', type: 'line', source: 'measure', filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#e08a3c', 'line-width': 3, 'line-dasharray': [2, 1] } });
-      m.addLayer({ id: 'measure-pt', type: 'circle', source: 'measure', filter: ['==', '$type', 'Point'], paint: { 'circle-color': '#fff', 'circle-stroke-color': '#e08a3c', 'circle-stroke-width': 2, 'circle-radius': 5 } });
       setReady(true);
-    });
-    m.on('click', (e) => {
-      const cur = measureRef.current;
-      if (cur.on) setMeasure({ on: true, pts: [...cur.pts, [e.lngLat.lng, e.lngLat.lat]] });
     });
     return () => { m.remove(); map.current = null; };
   }, []);
@@ -186,14 +152,9 @@ export default function MapPage({ tour = false }) {
       properties: { id: p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt, dateLabel: p.dateLabel, recordedBy: p.recordedBy, coordSource: p.coordSource, unc: p.coordUncertaintyM, source: p.dataset?.name },
     }));
     m.getSource('obs').setData({ type: 'FeatureCollection', features });
-    if (features.length) {
-      const b = new maplibregl.LngLatBounds();
-      features.forEach((f) => b.extend(f.geometry.coordinates));
-      m.fitBounds(b, { padding: 50, maxZoom: 14, duration: 400 });
-    }
   }, [points, ready]);
 
-  // ── Lớp: bật tắt, độ trong suốt, vệ tinh ──
+  // ── Lớp: bật tắt, độ trong suốt ──
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
@@ -203,28 +164,14 @@ export default function MapPage({ tour = false }) {
       m.setPaintProperty(`ly-${l.id}`, OPACITY_PROP[l.kind], l.kind === 'fill' ? 0.18 * (op[l.id] / 100) : op[l.id] / 100);
     }
   }, [vis, op, ready]);
-  useEffect(() => { const m = map.current; if (m && ready) m.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none'); }, [sat, ready]);
 
   // ── Toàn màn hình ──
   useEffect(() => {
     const m = map.current; if (m) setTimeout(() => m.resize(), 50);
-    const esc = (e) => { if (e.key === 'Escape') { if (measureRef.current.on) setMeasure({ on: false, pts: [] }); else setFs(false); } };
+    const esc = (e) => { if (e.key === 'Escape') setFs(false); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [fs]);
-
-  // ── Đo đạc ──
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    m.getCanvas().style.cursor = measure.on ? 'crosshair' : '';
-    const { pts } = measure;
-    const feats = pts.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: {} }));
-    if (pts.length >= 2) feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts }, properties: {} });
-    if (pts.length >= 3) feats.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...pts, pts[0]]] }, properties: {} });
-    m.getSource('measure').setData({ type: 'FeatureCollection', features: feats });
-  }, [measure, ready]);
-  const len = measure.pts.reduce((s, p, i) => (i ? s + dist(measure.pts[i - 1], p) : 0), 0);
 
   // ── Tìm kiếm: toạ độ, địa danh/điểm trên lớp, rồi tên loài ──
   const search = async (e) => {
@@ -291,12 +238,6 @@ export default function MapPage({ tour = false }) {
       {mapErr && <ErrorBox error={new Error('Không khởi tạo được bản đồ (trình duyệt không hỗ trợ WebGL).')} />}
       <div className={`map-wrap ${fs ? 'fs' : ''}`} ref={wrap}>
         <div className="map-tools" style={{ marginBottom: 8 }}>
-          <button type="button" className={`btn sm ${measure.on ? '' : 'alt'}`} onClick={() => setMeasure(measure.on ? { on: false, pts: [] } : { on: true, pts: [] })}>{measure.on ? 'Thoát đo' : 'Đo khoảng cách'}</button>
-          {measure.on && <>
-            <span className="muted">{measure.pts.length < 2 ? 'Bấm lên bản đồ để thêm điểm' : `Dài ${fmtLen(len)}${measure.pts.length >= 3 ? ` · diện tích ${fmtArea(area(measure.pts))}` : ''}`}</span>
-            <button type="button" className="btn sm alt" onClick={() => setMeasure({ on: true, pts: [] })}>Xoá</button>
-          </>}
-          <button type="button" className={`btn sm ${sat ? '' : 'alt'}`} onClick={() => setSat((v) => !v)}>Vệ tinh</button>
           <button type="button" className="btn sm alt" onClick={() => setFs((v) => !v)}>{fs ? 'Thu nhỏ (Esc)' : 'Toàn màn hình'}</button>
         </div>
         <div className="map-box" style={{ position: 'relative' }}>
