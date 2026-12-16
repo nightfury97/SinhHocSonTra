@@ -37,7 +37,6 @@ const FUNCS = [
   ['/loai?view=list', 'Danh lục dạng danh sách', 'Xem loài theo hàng', 'list', 'Danh lục', 'dang bang hang'],
   // Tài khoản
   ['/dang-nhap', 'Đăng nhập', 'Dành cho cán bộ, cộng tác viên', 'plus', 'Tài khoản', 'tai khoan login', 'guest'],
-  ['/tai-khoan', 'Tài khoản của tôi', 'Sửa tên, email, đổi mật khẩu', 'plus', 'Tài khoản', 'thong tin ho so doi mat khau email ten', 'login'],
   ['@logout', 'Đăng xuất', '', 'plus', 'Tài khoản', 'thoat logout', 'login'],
   // Xử lý hồ sơ (cán bộ)
   ['/quan-tri?tab=hs-data', 'Xử lý hồ sơ: Nhập bộ dữ liệu', 'Nhập file Excel/CSV, gửi duyệt', 'chart', 'Xử lý hồ sơ', 'import nhap excel csv bo du lieu ho so', 'staff'],

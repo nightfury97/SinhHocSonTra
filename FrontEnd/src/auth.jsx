@@ -34,12 +34,6 @@ export function AuthProvider({ children }) {
     return r.user;
   }, []);
 
-  const updateProfile = useCallback(async (body) => {
-    const u = await api('/auth/me', { method: 'PATCH', body });
-    setUser(u);
-    return u;
-  }, []);
-
-  const value = useMemo(() => ({ user, ready, login, logout, switchRole, updateProfile }), [user, ready, login, logout, switchRole, updateProfile]);
+  const value = useMemo(() => ({ user, ready, login, logout, switchRole }), [user, ready, login, logout, switchRole]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
