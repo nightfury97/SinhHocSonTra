@@ -42,7 +42,7 @@ function Overview({ goNews }) {
               </ul>
               <div className="act">
                 <button type="button" className="btn" onClick={goNews}>Xử lý tin bài</button>
-                <Link className="btn alt" to="/quan-ly">Quản lý nghiệp vụ</Link>
+                <Link className="btn alt" to="/quan-ly">Bàn làm việc chuyên môn</Link>
               </div>
             </section>
             <section className="card pad">
@@ -357,7 +357,12 @@ function Phenology() {
   );
 }
 
-const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['data', 'Quản lý dữ liệu'], ['qa', 'Chất lượng dữ liệu'], ['phen', 'Mùa vụ gợi ý'], ['sys', 'Hệ thống']];
+// Nhóm theo mục đích: giám sát hệ thống · nội dung và dữ liệu · tài khoản.
+const TAB_GROUPS = [
+  ['Giám sát', [['over', 'Tổng quan'], ['qa', 'Chất lượng dữ liệu'], ['sys', 'Hệ thống']]],
+  ['Nội dung và dữ liệu', [['news', 'Tin tức'], ['data', 'Danh mục dữ liệu'], ['phen', 'Mùa vụ gợi ý']]],
+  ['Người dùng', [['users', 'Tài khoản']]],
+];
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -367,8 +372,14 @@ export default function Admin() {
   if (user.role !== 'ADMIN') return <Navigate to="/" replace />;
   return (
     <>
-      <PageHead title="Quản trị hệ thống" lead={`Xin chào ${user.name}. Trang này chỉ hiển thị với tài khoản quản trị.`} />
-      <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
+      <PageHead title="Quản trị hệ thống" lead={`Xin chào ${user.name}. Cấu hình và giám sát toàn hệ thống: tài khoản, danh mục dữ liệu, chất lượng dữ liệu. Chỉ tài khoản quản trị thấy trang này; việc chuyên môn hằng ngày nằm ở Bàn làm việc.`} />
+      <div className="tab-groups" role="tablist">
+        {TAB_GROUPS.map(([g, tabs]) => (
+          <div key={g} className="tab-group"><small>{g}</small>
+            <div className="tabs">{tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
+          </div>
+        ))}
+      </div>
       <div style={{ display: 'grid', gap: 18 }}>
         {tab === 'over' && <Overview goNews={() => setTab('news')} />}
         {tab === 'news' && <News user={user} />}
