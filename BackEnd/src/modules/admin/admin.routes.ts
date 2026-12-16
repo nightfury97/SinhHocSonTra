@@ -21,6 +21,47 @@ router.get(
   })
 );
 
+/** Gợi ý mùa vụ trích tự động từ tài liệu: danh sách theo trạng thái (mặc định chờ duyệt). */
+router.get(
+  '/phenology',
+  asyncHandler(async (req, res) => {
+    const status = ['PENDING', 'APPROVED', 'REJECTED'].includes(String(req.query.status)) ? (String(req.query.status) as 'PENDING') : 'PENDING';
+    const [counts, items] = await Promise.all([
+      prisma.phenologySuggestion.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.phenologySuggestion.findMany({
+        where: { status },
+        take: 200,
+        orderBy: [{ speciesId: 'asc' }, { kind: 'asc' }],
+        include: { species: { select: { id: true, scientificName: true, name: true, flowerMonths: true, fruitMonths: true, bestMonths: true } }, reference: { select: { id: true, title: true } } },
+      }),
+    ]);
+    res.json({ counts: Object.fromEntries(counts.map((c) => [c.status, c._count._all])), items });
+  })
+);
+
+const mergeMonths = (cur: string | null, add: string) =>
+  [...new Set([...(cur ? cur.split(',') : []), ...add.split(',')].map(Number))].filter((m) => m >= 1 && m <= 12).sort((a, b) => a - b).join(',');
+
+/** Duyệt hoặc loại một gợi ý; duyệt thì hợp nhất các tháng vào lịch mùa vụ của loài. */
+router.post(
+  '/phenology/:id/decide',
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const sg = await prisma.phenologySuggestion.findUnique({ where: { id }, include: { species: true } });
+    if (!sg) return res.status(404).json({ error: 'Không tìm thấy gợi ý' });
+    const approve = req.body?.approve === true;
+    await prisma.$transaction(async (tx) => {
+      if (approve) {
+        const field = sg.kind === 'flower' ? 'flowerMonths' : sg.kind === 'fruit' ? 'fruitMonths' : 'bestMonths';
+        await tx.species.update({ where: { id: sg.speciesId }, data: { [field]: mergeMonths(sg.species[field], sg.months) } });
+      }
+      await tx.phenologySuggestion.update({ where: { id }, data: { status: approve ? 'APPROVED' : 'REJECTED', decidedById: req.user!.id, decidedAt: new Date() } });
+    });
+    clearResponseCache();
+    res.json({ ok: true });
+  })
+);
+
 /** Số liệu tổng quan cho trang quản trị: việc đang chờ, tài khoản, dữ liệu, tình trạng hệ thống. */
 router.get(
   '/overview',

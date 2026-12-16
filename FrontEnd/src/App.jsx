@@ -6,6 +6,7 @@ import SpeciesList from './pages/SpeciesList.jsx';
 import SpeciesDetail from './pages/SpeciesDetail.jsx';
 const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
 import DataPage from './pages/DataPage.jsx';
+import Library from './pages/Library.jsx';
 const About = lazy(() => import('./pages/About.jsx')); // trang giới thiệu nhiều ảnh/hiệu ứng: tải riêng
 import Contribute from './pages/Contribute.jsx';
 import Visit from './pages/Visit.jsx';
@@ -29,6 +30,7 @@ const NAV = [
   ['/ban-do', 'Bản đồ'],
   ['/tham-quan', 'Tham quan'],
   ['/tin-tuc', 'Tin tức'],
+  ['/tai-lieu', 'Tài liệu'],
   ['/so-lieu', 'Dữ liệu mở'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
@@ -180,6 +182,7 @@ export default function App() {
             <Route path="/loai/:id" element={<SpeciesDetail />} />
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
             <Route path="/so-lieu" element={<DataPage />} />
+            <Route path="/tai-lieu" element={<Library />} />
             <Route path="/tham-quan" element={<Visit />} />
             <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />

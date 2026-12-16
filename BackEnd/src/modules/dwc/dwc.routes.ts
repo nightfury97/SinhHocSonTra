@@ -8,12 +8,99 @@ import { optionalAuthenticate } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
 import { canSeeCoords, createAuditor, loadAccess } from '../coords/access';
 import { MEDIA_URL_PREFIX } from '../species/images';
+import { fold } from '../../utils/fold';
 
 /**
  * Dữ liệu lấy từ CSDL Darwin Core Sơn Trà: ghi nhận theo loài, số đo, đợt khảo sát, tài liệu tham khảo.
  * Công khai; toạ độ của loài được bảo vệ bị bỏ theo quy tắc chung (xem coords/access).
  */
 const router = Router();
+
+/** Bản không dấu của văn bản kèm bảng ánh xạ vị trí về văn bản gốc (để cắt đoạn trích có dấu). */
+function foldMap(text: string) {
+  let out = ''; const map: number[] = []; let lastSpace = false;
+  for (let i = 0; i < text.length; i++) {
+    let f = text[i].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    if (/\s/.test(f)) { if (lastSpace || !out) continue; f = ' '; lastSpace = true; } else lastSpace = false;
+    for (const c of f) { out += c; map.push(i); }
+  }
+  return { out, map };
+}
+/** Đoạn trích quanh lần xuất hiện đầu tiên của `needle` (đã bỏ dấu); trả null nếu không thấy. */
+function snippetOf(text: string, needle: string, radius = 110) {
+  const { out, map } = foldMap(text);
+  const at = out.indexOf(needle);
+  if (at < 0) return null;
+  const hs = map[at], he = map[at + needle.length - 1] + 1;
+  const a = Math.max(0, hs - radius), b = Math.min(text.length, he + radius);
+  const flat = text.slice(a, b).replace(/\s/g, ' ');
+  return { snippet: (a > 0 ? '…' : '') + flat + (b < text.length ? '…' : ''), hit: [hs - a + (a > 0 ? 1 : 0), he - a + (a > 0 ? 1 : 0)] as [number, number], count: out.split(needle).length - 1 };
+}
+const docInfo = (r: { id: string; title: string; authors: string | null; year: number | null; topic: string | null; pageCount: number | null; fileKey: string | null; indexed: boolean }) =>
+  ({ id: r.id, title: r.title, authors: r.authors, year: r.year, topic: r.topic, pageCount: r.pageCount, hasFile: !!r.fileKey, indexed: r.indexed });
+
+/** Thư viện tài liệu: danh sách theo chủ đề, hoặc tìm toàn văn (không phân biệt dấu) kèm đoạn trích và số trang. Công khai. */
+router.get(
+  '/library',
+  asyncHandler(async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    const topic = typeof req.query.topic === 'string' && req.query.topic ? req.query.topic : undefined;
+    const refs = await prisma.reference.findMany({
+      where: { OR: [{ fileKey: { not: null } }, { indexed: true }] },
+      orderBy: [{ year: 'desc' }, { title: 'asc' }],
+      select: { id: true, title: true, authors: true, year: true, topic: true, pageCount: true, fileKey: true, indexed: true },
+    });
+    const topics = Object.entries(refs.reduce<Record<string, number>>((a, r) => { const t = r.topic ?? 'Khác'; a[t] = (a[t] ?? 0) + 1; return a; }, {})).map(([name, count]) => ({ name, count }));
+    const inTopic = new Map(refs.filter((r) => !topic || (r.topic ?? 'Khác') === topic).map((r) => [r.id, r]));
+    if (!q) { res.json({ topics, docs: [...inTopic.values()].map(docInfo), results: null }); return; }
+    const fq = fold(q);
+    if (fq.length < 2) throw ApiError.badRequest('Nhập ít nhất 2 ký tự.');
+    const tokens = fq.split(' ').filter(Boolean);
+    const pages = await prisma.referencePage.findMany({
+      where: { referenceId: { in: [...inTopic.keys()] }, AND: tokens.map((t) => ({ folded: { contains: t } })) },
+      select: { referenceId: true, page: true, text: true },
+      take: 600,
+    });
+    const byDoc = new Map<string, { page: number; snippet: string; hit: [number, number]; count: number; phrase: boolean }[]>();
+    for (const p of pages) {
+      const exact = snippetOf(p.text, fq);
+      const sn = exact ?? snippetOf(p.text, tokens[0]);
+      if (!sn) continue;
+      byDoc.set(p.referenceId, [...(byDoc.get(p.referenceId) ?? []), { page: p.page, ...sn, phrase: !!exact }]);
+    }
+    // Tài liệu có cụm từ nguyên văn thì chỉ giữ các trang có cụm đó; trang chỉ khớp rời từng từ xếp sau.
+    for (const [id, hits] of byDoc) if (hits.some((h) => h.phrase)) byDoc.set(id, hits.filter((h) => h.phrase));
+    const results = [...byDoc.entries()].map(([id, hits]) => ({
+      doc: docInfo(inTopic.get(id)!), totalPages: hits.length, total: hits.reduce((a, h) => a + h.count, 0),
+      hits: hits.sort((a, b) => b.count - a.count || a.page - b.page).slice(0, 4),
+    })).sort((a, b) => Number(b.hits.some((h) => h.phrase)) - Number(a.hits.some((h) => h.phrase)) || b.total - a.total).slice(0, 40);
+    res.json({ topics, docs: null, results, query: q });
+  })
+);
+
+/** Tài liệu nhắc đến một loài (tìm theo tên khoa học trong chữ của tài liệu). Công khai. */
+router.get(
+  '/species/:id/documents',
+  asyncHandler(async (req, res) => {
+    const sp = await prisma.species.findUnique({ where: { id: req.params.id }, select: { scientificName: true, published: true } });
+    if (!sp || !sp.published || / sp\.| sp\. \(/.test(sp.scientificName)) { res.json([]); return; }
+    const fq = fold(sp.scientificName);
+    const pages = await prisma.referencePage.findMany({
+      where: { folded: { contains: fq } },
+      select: { referenceId: true, page: true, text: true, reference: { select: { id: true, title: true, authors: true, year: true, topic: true, pageCount: true, fileKey: true, indexed: true } } },
+      take: 300,
+    });
+    const byDoc = new Map<string, { doc: ReturnType<typeof docInfo>; hits: { page: number; snippet: string; hit: [number, number] }[] }>();
+    for (const p of pages) {
+      const sn = snippetOf(p.text, fq);
+      if (!sn) continue;
+      const e = byDoc.get(p.referenceId) ?? { doc: docInfo(p.reference), hits: [] };
+      e.hits.push({ page: p.page, snippet: sn.snippet, hit: sn.hit });
+      byDoc.set(p.referenceId, e);
+    }
+    res.json([...byDoc.values()].sort((a, b) => b.hits.length - a.hits.length).map((e) => ({ ...e, pages: e.hits.map((h) => h.page).sort((x, y) => x - y), hits: e.hits.slice(0, 2) })));
+  })
+);
 const PUBLISHED = { OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' as const } }] };
 
 /** Ghi nhận của một loài (kèm số đo, ảnh) + thống kê số đo cây. */
@@ -123,7 +210,8 @@ router.get(
     const ext = path.extname(ref.fileKey).toLowerCase();
     res.setHeader('Content-Type', DOC_TYPES[ext] ?? 'application/octet-stream');
     if (obj.size) res.setHeader('Content-Length', String(obj.size));
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(ref.fileName ?? `tai-lieu${ext}`)}`);
+    const inline = req.query.inline === '1' && ext === '.pdf';
+    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(ref.fileName ?? `tai-lieu${ext}`)}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     obj.stream.pipe(res);
   })

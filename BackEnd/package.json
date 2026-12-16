@@ -18,6 +18,8 @@
     "import:prod": "node dist/scripts/importData.js",
     "import:dwc": "ts-node --transpile-only src/scripts/importDwc.ts",
     "upload:docs": "ts-node --transpile-only src/scripts/uploadDocs.ts",
+    "index:docs": "ts-node --transpile-only src/scripts/indexDocs.ts",
+    "suggest:phenology": "ts-node --transpile-only src/scripts/suggestPhenology.ts",
     "import:names": "ts-node --transpile-only src/scripts/importNames.ts",
     "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
     "fetch:images": "ts-node --transpile-only src/scripts/fetchOpenImages.ts",
