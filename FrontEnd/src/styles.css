@@ -414,3 +414,5 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .acct{display:grid;gap:16px;max-width:560px}.acct form{display:grid;gap:10px}.acct label{display:grid;gap:4px;font-size:14px}.acct input{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}.ok{color:#2f7a3b}
 
 .env-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}.env-list li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.env-list li:last-child{border:0}.env-list div{display:grid;gap:2px}.env-list small{color:var(--muted,#667);font-size:13px}.env-score{display:grid;justify-items:end;text-align:right}.env-score b{font-size:1.4rem;line-height:1}
+
+.news-write{margin-bottom:16px}.news-write>summary{cursor:pointer;font-weight:600}.news-write[open]>summary{margin-bottom:12px}
