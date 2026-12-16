@@ -37,10 +37,11 @@ const FUNCS = [
   ['/loai?view=list', 'Danh lục dạng danh sách', 'Xem loài theo hàng', 'list', 'Danh lục', 'dang bang hang'],
   // Tài khoản
   ['/dang-nhap', 'Đăng nhập', 'Dành cho cán bộ, cộng tác viên', 'plus', 'Tài khoản', 'tai khoan login', 'guest'],
+  ['/tai-khoan', 'Tài khoản của tôi', 'Sửa tên, email, đổi mật khẩu', 'plus', 'Tài khoản', 'thong tin ho so doi mat khau email ten', 'login'],
   ['@logout', 'Đăng xuất', '', 'plus', 'Tài khoản', 'thoat logout', 'login'],
   // Bàn làm việc (cán bộ)
   ['/quan-ly', 'Bàn làm việc', 'Việc chuyên môn hằng ngày', 'list', 'Bàn làm việc', 'quan ly can bo nghiep vu', 'staff'],
-  ['/quan-ly', 'Viết và duyệt tin bài', 'Tin bài chờ duyệt, soạn bài mới', 'news', 'Bàn làm việc', 'tin tuc bai viet duyet soan', 'staff'],
+  ['/quan-ly', 'Viết và đăng tin bài', 'Soạn bài mới, đăng ngay', 'news', 'Bàn làm việc', 'tin tuc bai viet duyet soan', 'staff'],
   ['/quan-ly?tab=data', 'Nhập bộ dữ liệu', 'Nhập file Excel/CSV, gửi duyệt', 'chart', 'Bàn làm việc', 'import nhap excel csv bo du lieu', 'staff'],
   ['/quan-ly?tab=prop', 'Phiếu sửa hồ sơ loài', 'Đề xuất chỉnh sửa, duyệt phiếu', 'list', 'Bàn làm việc', 'de xuat chinh sua ho so duyet phieu', 'staff'],
   ['/quan-ly?tab=coords', 'Quyền xem toạ độ loài', 'Đề nghị và duyệt xem vị trí loài được bảo vệ', 'map', 'Bàn làm việc', 'toa do vi tri bao ve quyen', 'staff'],

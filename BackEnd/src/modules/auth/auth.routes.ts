@@ -88,6 +88,26 @@ router.post(
   })
 );
 
+/** Người dùng tự sửa thông tin: tên; đổi email thì phải nhập mật khẩu hiện tại. */
+router.patch(
+  '/me',
+  authenticate,
+  validateBody(z.object({ name: z.string().trim().min(1).max(120).optional(), email: z.string().trim().toLowerCase().email().optional(), currentPassword: z.string().optional() })),
+  asyncHandler(async (req, res) => {
+    const { name, email, currentPassword } = req.body as { name?: string; email?: string; currentPassword?: string };
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+    const data: { name?: string; email?: string } = {};
+    if (name && name !== user.name) data.name = name;
+    if (email && email !== user.email.toLowerCase()) {
+      if (!currentPassword || !(await comparePassword(currentPassword, user.passwordHash))) throw ApiError.badRequest('Đổi email cần nhập đúng mật khẩu hiện tại');
+      if (await prisma.user.findUnique({ where: { email } })) throw ApiError.conflict('Email đã được dùng cho tài khoản khác');
+      data.email = email;
+    }
+    const saved = Object.keys(data).length ? await prisma.user.update({ where: { id: user.id }, data }) : user;
+    res.json(toPublicUser(saved, req.user!.role));
+  })
+);
+
 router.post(
   '/change-password',
   authenticate,

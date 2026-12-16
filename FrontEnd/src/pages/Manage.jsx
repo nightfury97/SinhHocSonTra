@@ -41,7 +41,7 @@ function PostsTab({ user }) {
             <div className="act">
               {['DRAFT', 'RETURNED'].includes(p.status) && <>
                 <button className="btn sm alt" onClick={() => setEdit(p)}>Sửa</button>
-                <button className="btn sm" onClick={() => run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Gửi duyệt</button>
+                <button className="btn sm" onClick={() => window.confirm('Đăng bài này? Bài sẽ hiển thị ngay trên trang Tin tức.') && run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Đăng bài</button>
                 <button className="btn sm alt" onClick={() => window.confirm('Xoá bài nháp này?') && run(() => api(`/posts/${p.id}`, { method: 'DELETE' }))}>Xoá</button>
               </>}
               {p.status === 'PUBLISHED' && <Link className="btn sm alt" to={`/tin-tuc/${p.slug}`}>Xem</Link>}
@@ -49,7 +49,7 @@ function PostsTab({ user }) {
         ))}</ul>
       )}</Async>
       {canQueue && <>
-        <h3>Chờ duyệt / đã đăng</h3>
+        <h3>Bài đã đăng của mọi người</h3>
         <Async res={queue}>{(list) => list.length === 0 ? <Empty>Không có bài nào cần xử lý.</Empty> : (
           <ul className="feed">{list.map((p) => (
             <li key={p.id}><div><b>{p.title}</b><span>{p.author?.name} · {fmtDate(p.updatedAt)}{p.scientific ? ' · nội dung khoa học' : ''}</span></div><Badge map={POST_STATUS} k={p.status} />
@@ -292,7 +292,7 @@ export default function Manage() {
   const Cur = TABS.find((t) => t[0] === tab)[2];
   return (
     <>
-      <PageHead title="Bàn làm việc" lead={`Xin chào ${user.name} · ${USER_ROLE[user.role]}. Công việc chuyên môn hằng ngày: viết và duyệt tin bài, nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
+      <PageHead title="Bàn làm việc" lead={`Xin chào ${user.name} · ${USER_ROLE[user.role]}. Công việc chuyên môn hằng ngày: viết và đăng tin bài, nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
       <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
       <div style={{ display: 'grid', gap: 14 }}><Cur user={user} /></div>
     </>
