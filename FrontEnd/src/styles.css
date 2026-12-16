@@ -359,3 +359,4 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
 .form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}
+.tab-groups{display:flex;flex-wrap:wrap;gap:6px 28px;border-bottom:1px solid var(--line);margin-bottom:6px}.tab-group{display:grid;gap:2px}.tab-group>small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-left:14px}.tab-group .tabs{border-bottom:0;margin:0}
