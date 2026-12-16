@@ -36,8 +36,8 @@ function snippetOf(text: string, needle: string, radius = 110) {
   const flat = text.slice(a, b).replace(/\s/g, ' ');
   return { snippet: (a > 0 ? '…' : '') + flat + (b < text.length ? '…' : ''), hit: [hs - a + (a > 0 ? 1 : 0), he - a + (a > 0 ? 1 : 0)] as [number, number], count: out.split(needle).length - 1 };
 }
-const docInfo = (r: { id: string; title: string; authors: string | null; year: number | null; topic: string | null; pageCount: number | null; fileKey: string | null; indexed: boolean }) =>
-  ({ id: r.id, title: r.title, authors: r.authors, year: r.year, topic: r.topic, pageCount: r.pageCount, hasFile: !!r.fileKey, indexed: r.indexed });
+const docInfo = (r: { id: string; title: string; authors: string | null; year: number | null; topic: string | null; pageCount: number | null; fileKey: string | null; indexed: boolean; publisher?: string | null; link?: string | null }) =>
+  ({ id: r.id, title: r.title, authors: r.authors, year: r.year, topic: r.topic, pageCount: r.pageCount, hasFile: !!r.fileKey, indexed: r.indexed, publisher: r.publisher ?? null, link: r.link && /^https?:\/\//.test(r.link) ? r.link : null });
 
 /** Thư viện tài liệu: danh sách theo chủ đề, hoặc tìm toàn văn (không phân biệt dấu) kèm đoạn trích và số trang. Công khai. */
 router.get(
@@ -46,9 +46,8 @@ router.get(
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const topic = typeof req.query.topic === 'string' && req.query.topic ? req.query.topic : undefined;
     const refs = await prisma.reference.findMany({
-      where: { OR: [{ fileKey: { not: null } }, { indexed: true }] },
       orderBy: [{ year: 'desc' }, { title: 'asc' }],
-      select: { id: true, title: true, authors: true, year: true, topic: true, pageCount: true, fileKey: true, indexed: true },
+      select: { id: true, title: true, authors: true, year: true, topic: true, pageCount: true, fileKey: true, indexed: true, publisher: true, link: true },
     });
     const topics = Object.entries(refs.reduce<Record<string, number>>((a, r) => { const t = r.topic ?? 'Khác'; a[t] = (a[t] ?? 0) + 1; return a; }, {})).map(([name, count]) => ({ name, count }));
     const inTopic = new Map(refs.filter((r) => !topic || (r.topic ?? 'Khác') === topic).map((r) => [r.id, r]));
