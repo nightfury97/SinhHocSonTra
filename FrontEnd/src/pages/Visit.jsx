@@ -20,7 +20,7 @@ export default function VisitSection() {
       <section className="card pad tourmap-cta">
         <div>
           <h3>Bản đồ tham quan Sơn Trà</h3>
-          <p>Xem tuyến tham quan, điểm dừng chân và địa danh trên bản đồ; chuyển sang ảnh vệ tinh, đo khoảng cách.</p>
+          <p>Xem tuyến tham quan, điểm dừng chân và địa danh trên bản đồ.</p>
         </div>
         <Link className="btn" to="/ban-do-tham-quan">Mở bản đồ tham quan</Link>
       </section>
