@@ -12,6 +12,8 @@ import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
 import LoginPage from './pages/Login.jsx';
 import { isStaff, USER_ROLE } from './taxa.js';
+import { SearchProvider, useSearch } from './search.jsx';
+import { Ico } from './ui.jsx';
 
 // Chế độ nhúng: chạy trong iframe (hoặc ?embed=1) → bỏ đầu/chân trang vì trang cổng đã có,
 // và báo chiều cao cho trang cha tự co giãn iframe (xem public/embed.js).
@@ -28,6 +30,32 @@ const NAV = [
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
 
+const TABS = [
+  ['/', 'Trang chủ', 'home', true],
+  ['/loai', 'Loài', 'list'],
+  ['/ban-do', 'Bản đồ', 'map'],
+  ['/gui-ghi-nhan', 'Gửi', 'plus'],
+];
+
+function SearchButton() {
+  const { open } = useSearch();
+  return (
+    <button type="button" className="search-btn" onClick={open} aria-label="Tìm kiếm (phím Ctrl K hoặc /)">
+      <Ico n="search" /><span>Tìm loài, trang…</span><kbd>Ctrl K</kbd>
+    </button>
+  );
+}
+
+function ToTop() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > 700);
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return show ? <button type="button" className="to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Lên đầu trang"><Ico n="up" /></button> : null;
+}
+
 function Nav() {
   const { user, logout, switchRole } = useAuth();
   const [err, setErr] = useState('');
@@ -37,9 +65,15 @@ function Nav() {
   const change = (e) => { setErr(''); switchRole(e.target.value).catch((x) => setErr(x.message)); };
   return (
     <div className="navbar">
-    <button type="button" className="nav-toggle" aria-expanded={open} aria-controls="nav-main" onClick={() => setOpen((v) => !v)}>
-      <span aria-hidden="true">{open ? '✕' : '☰'}</span> {open ? 'Đóng menu' : (NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)))?.[1] || 'Menu')}
-    </button>
+    <div className="tabbar" role="navigation" aria-label="Truy cập nhanh">
+      {TABS.map(([to, label, ico, end]) => (
+        <NavLink key={to} to={to} end={end} className="tab"><Ico n={ico} size={22} /><span>{label}</span></NavLink>
+      ))}
+      <button type="button" className={`tab ${open ? 'active' : ''}`} aria-expanded={open} aria-controls="nav-main" onClick={() => setOpen((v) => !v)}>
+        <Ico n={open ? 'close' : 'menu'} size={22} /><span>{open ? 'Đóng' : 'Menu'}</span>
+      </button>
+    </div>
+    {open && <div className="sheet-back" onClick={() => setOpen(false)} />}
     <nav className={`nav ${open ? 'open' : ''}`} id="nav-main" aria-label="Điều hướng chính">
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
@@ -97,6 +131,7 @@ export default function App() {
   useEmbedHeight();
   return (
     <AuthProvider>
+     <SearchProvider>
       <div className={`app ${EMBED ? 'embed' : ''}`}>
         {!EMBED && (
           <header className="site-head">
@@ -108,6 +143,7 @@ export default function App() {
                   <b>Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến</b>
                 </span>
               </Link>
+              <SearchButton />
             </div>
             <div className="menubar"><div className="wrap"><Nav /></div></div>
           </header>
@@ -138,7 +174,9 @@ export default function App() {
             </div>
           </footer>
         )}
+        <ToTop />
       </div>
+     </SearchProvider>
     </AuthProvider>
   );
 }
