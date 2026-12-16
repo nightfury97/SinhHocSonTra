@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from './useApi.js';
 import { mediaUrl } from './api.js';
 import { GROUP } from './taxa.js';
-import { Ico } from './ui.jsx';
+import { Ico, NO_IMAGE } from './ui.jsx';
 
 /** Bỏ dấu tiếng Việt, hạ chữ thường — để gõ "chavachannau" hay "cha va" đều tìm được "Chà vá chân nâu". */
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
@@ -102,7 +102,7 @@ function Palette({ onClose }) {
             <li key={it.key} id={`pal-${n}`} role="option" aria-selected={n === i} className={n === i ? 'on' : ''} onMouseMove={() => setI(n)} onClick={() => go(it)}>
               {it.ico
                 ? <span className="pal-ic"><Ico n={it.ico} /></span>
-                : <span className="pal-th" style={{ '--c': it.color }}>{it.img ? <img src={mediaUrl(it.img)} alt="" loading="lazy" /> : it.tag}</span>}
+                : <span className="pal-th" style={{ '--c': it.color }}>{it.img ? <img src={mediaUrl(it.img)} alt="" loading="lazy" /> : it.tag === undefined ? null : <img src={NO_IMAGE} alt="" loading="lazy" />}</span>}
               <span className="pal-tx"><b>{it.label}</b>{it.sub && <small>{it.sub}</small>}</span>
               {n === i && <kbd>↵</kbd>}
             </li>

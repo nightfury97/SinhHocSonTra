@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
-import { Async, Columns, StatusBadge, SpeciesCard, Ico } from '../ui.jsx';
+import { Async, Columns, StatusBadge, SpeciesCard, Ico, NO_IMAGE } from '../ui.jsx';
 import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, STATUS, isStaff, fmtWhen } from '../taxa.js';
 import { SpeciesRecords } from './Records.jsx';
 
@@ -153,7 +153,7 @@ export default function SpeciesDetail() {
           <div className="d-top">
             <div className="gallery">
               <div className="g-main" style={{ '--c': GROUP[s.group]?.color }}>
-                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <span aria-hidden="true">{s.tag}</span>}
+                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <img className="noimg" src={NO_IMAGE} alt="Chưa có ảnh" />}
               </div>
               {cur && (cur.caption || cur.credit) && <p className="cap">{cur.caption} {cur.credit && <small>Ảnh: {cur.credit}{cur.takenAt ? ` · ${fmtWhen({ observedAt: cur.takenAt })}` : ''}{cur.license ? ` · ${cur.license}` : ''}</small>}</p>}
               {imgs.length > 1 && (
