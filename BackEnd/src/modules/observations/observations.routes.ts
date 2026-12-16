@@ -1,6 +1,8 @@
 import express, { Router } from 'express';
 import { createHash } from 'node:crypto';
 import { storeImage, removeImageFiles } from '../species/images';
+import { newSpeciesKeys } from '../species/species.routes';
+import { TAXON_GROUPS } from '../../utils/enums';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler } from '../../middleware/asyncHandler';
@@ -19,7 +21,9 @@ const photoOut = (p: { id: string; fileKey: string; width: number | null; height
 });
 
 const observationSchema = z.object({
-  speciesId: z.string().min(1),
+  speciesId: z.string().min(1).optional(),
+  /** Loài chưa có trong danh lục: người gửi nhập tên (và nhóm); cán bộ sẽ xác định sau. */
+  unlisted: z.object({ name: z.string().trim().min(2).max(80), group: z.enum(TAXON_GROUPS) }).optional(),
   place: z.string().min(1),
   note: z.string().optional(),
   count: z.number().int().positive().optional(),
@@ -107,8 +111,20 @@ router.post(
   authenticate,
   validateBody(observationSchema),
   asyncHandler(async (req, res) => {
+    const { unlisted, ...body } = req.body as z.infer<typeof observationSchema>;
+    let speciesId = body.speciesId;
+    if (!speciesId) {
+      if (!unlisted) throw ApiError.badRequest('Chọn loài hoặc nhập tên loài chưa có trong danh lục.');
+      // Mục tạm ẩn, giữ kín vị trí, cho đến khi cán bộ xác định đúng loài (gộp vào loài có sẵn hoặc thêm vào danh lục).
+      const sci = `Chưa xác định: ${unlisted.name}`;
+      const found = await prisma.species.findUnique({ where: { scientificName: sci }, select: { id: true } });
+      speciesId = found?.id ?? (await prisma.species.create({
+        data: { ...(await newSpeciesKeys(unlisted.name, sci)), name: unlisted.name, scientificName: sci, group: unlisted.group, published: false, recordStatus: 'VERIFY', protectionLevel: 1, protectionReason: 'Loài chưa xác định, giữ kín vị trí cho đến khi cán bộ xác nhận', dataSource: 'Người gửi nhập (chưa có trong danh lục)' },
+        select: { id: true },
+      })).id;
+    } else if (!(await prisma.species.findUnique({ where: { id: speciesId }, select: { id: true } }))) throw ApiError.badRequest('Loài không tồn tại.');
     const observation = await prisma.observation.create({
-      data: { ...req.body, observerId: req.user!.id },
+      data: { ...body, speciesId, observerId: req.user!.id },
       include: { species: true },
     });
     res.status(201).json(observation);

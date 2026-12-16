@@ -25,7 +25,7 @@ const NAV = [
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
   ['/tin-tuc', 'Tin tức'],
-  ['/so-lieu', 'Dữ liệu và tài liệu'],
+  ['/so-lieu', 'Dữ liệu'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
 

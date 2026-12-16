@@ -359,3 +359,8 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
 .form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}
+.sp-pick{position:relative;display:grid;gap:6px}.sp-pick>label,.sp-pick>.lbl{font-weight:500}
+.sp-list{position:absolute;z-index:30;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0f2a4a26;max-height:320px;overflow:auto}
+.sp-list li{padding:9px 12px;border-radius:8px;cursor:pointer}.sp-list li.on{background:var(--sky)}.sp-list li.other{border-top:1px solid var(--line);margin-top:4px;color:var(--deep)}
+.sp-chosen{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sky)}
+.sp-unl{display:grid;gap:8px;padding:12px;border:1px dashed var(--blue2);border-radius:10px}

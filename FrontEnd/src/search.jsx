@@ -14,7 +14,7 @@ const PAGES = [
   ['/ban-do-tham-quan', 'Bản đồ tham quan', 'Tuyến tham quan, điểm dừng chân, địa danh', 'map'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn', 'plus'],
   ['/so-lieu?tab=tai-lieu', 'Thư viện tài liệu', 'Tìm trong toàn văn tài liệu gốc', 'news'],
-  ['/so-lieu', 'Dữ liệu mở và số liệu', 'Biểu đồ, tải Darwin Core', 'chart'],
+  ['/so-lieu', 'Dữ liệu (số liệu, tải Darwin Core)', 'Biểu đồ, tải Darwin Core', 'chart'],
   ['/tin-tuc', 'Tin tức và hoạt động', '', 'news'],
 ];
 
