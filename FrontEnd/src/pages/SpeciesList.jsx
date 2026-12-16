@@ -24,7 +24,7 @@ export default function SpeciesList() {
   const redBook = sp.get('redBook') || '';
   const tt27 = sp.get('tt27') || '';
   const profile = sp.get('profile') || '';
-  const sort = SORTS[sp.get('sort')] ? sp.get('sort') : 'rec';
+  const sort = 'rec';
   const view = sp.get('view') === 'list' ? 'list' : 'grid';
   const [limit, setLimit] = useState(PAGE);
   const [draft, setDraft] = useState(q);
@@ -67,8 +67,15 @@ export default function SpeciesList() {
     tt27 && ['tt27', tt27 === 'any' ? 'Có trong TT 27/2025' : `TT 27/2025: ${tt27}`],
     profile && ['profile', 'Đã có hồ sơ'],
   ].filter(Boolean);
-  const advCount = [status, redBook, tt27, profile].filter(Boolean).length;
-  const clearAll = () => { const n = new URLSearchParams(); if (sp.get('view')) n.set('view', sp.get('view')); if (sp.get('sort')) n.set('sort', sp.get('sort')); setSp(n, { replace: true }); setLimit(PAGE); };
+  const consValue = redBook === 'any' && tt27 === 'any' ? 'both' : redBook === 'any' ? 'redBook' : tt27 === 'any' ? 'tt27' : '';
+  const setCons = (v) => {
+    const n = new URLSearchParams(sp);
+    ['redBook', 'tt27'].forEach((k) => n.delete(k));
+    if (v === 'redBook' || v === 'both') n.set('redBook', 'any');
+    if (v === 'tt27' || v === 'both') n.set('tt27', 'any');
+    setSp(n, { replace: true }); setLimit(PAGE);
+  };
+  const clearAll = () => { const n = new URLSearchParams(); if (sp.get('view')) n.set('view', sp.get('view')); setSp(n, { replace: true }); setLimit(PAGE); };
 
   return (
     <>
@@ -81,9 +88,12 @@ export default function SpeciesList() {
             <Ico n="search" />
             <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Lọc theo tên Việt hoặc tên khoa học" />
           </label>
-          <label className="lsort"><span className="sr">Sắp xếp</span>
-            <select value={sort} onChange={(e) => set('sort', e.target.value === 'rec' ? '' : e.target.value)}>
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}
+          <label className="lsort"><span className="sr">Lọc theo danh mục bảo tồn</span>
+            <select value={consValue} onChange={(e) => setCons(e.target.value)}>
+              <option value="">Tất cả loài</option>
+              <option value="redBook">Trong Sách Đỏ Việt Nam 2024</option>
+              <option value="tt27">Trong Thông tư 27/2025</option>
+              <option value="both">Cả hai danh mục</option>
             </select>
           </label>
           <div className="seg" role="group" aria-label="Kiểu hiển thị">
@@ -101,39 +111,6 @@ export default function SpeciesList() {
           ))}
         </div>
 
-        <details className="adv" open={advCount > 0}>
-          <summary>Bộ lọc nâng cao{advCount > 0 && <b>{advCount}</b>}</summary>
-          <div className="adv-in">
-            <label>Sách Đỏ Việt Nam 2024
-              <select value={redBook} onChange={(e) => set('redBook', e.target.value)}>
-                <option value="">Tất cả</option>
-                <option value="any">Có tên trong Sách Đỏ</option>
-                {['CR', 'EN', 'VU', 'NT'].map((k) => <option key={k} value={k}>{k} — {STATUS[k].label}</option>)}
-              </select>
-            </label>
-            <label>Thông tư 27/2025/TT-BNNMT
-              <select value={tt27} onChange={(e) => set('tt27', e.target.value)}>
-                <option value="">Tất cả</option>
-                <option value="any">Có trong danh mục</option>
-                <option value="IB">Nhóm IB</option>
-                <option value="IIA">Nhóm IIA</option>
-                <option value="IIB">Nhóm IIB</option>
-              </select>
-            </label>
-            <label>IUCN 2026
-              <select value={status} onChange={(e) => set('status', e.target.value)}>
-                <option value="">Tất cả</option>
-                {Object.entries(STATUS).filter(([k]) => k !== 'HERITAGE').map(([k, v]) => <option key={k} value={k}>{k} — {v.label}</option>)}
-              </select>
-            </label>
-            <label>Hồ sơ
-              <select value={profile} onChange={(e) => set('profile', e.target.value)}>
-                <option value="">Tất cả</option>
-                <option value="yes">Đã có hồ sơ</option>
-              </select>
-            </label>
-          </div>
-        </details>
       </div>
 
       <div className="rbar" aria-live="polite">
