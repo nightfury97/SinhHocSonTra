@@ -420,3 +420,5 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .obs-edit{grid-column:1/-1;padding:14px;background:var(--sky);border-radius:10px;display:grid;gap:10px}.obs-edit h4{margin:6px 0 0;font-size:.95rem;color:var(--blue2,#3e6fae)}.obs-edit textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.ph-rm{display:inline-grid;gap:4px;justify-items:center}
 
 .rec-code{font-size:13px;color:var(--mute)}.rec-code code{background:#eef3f9;padding:1px 6px;border-radius:5px;color:var(--ink);user-select:all}
+
+.modal{border:0;border-radius:14px;padding:22px;max-width:460px;width:calc(100% - 32px);box-shadow:0 20px 60px #0b2b3f55}.modal::backdrop{background:#0b2b3f80}.modal .form{display:grid;gap:12px}.modal h3{margin:0}.modal-roles{border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px}.modal-roles legend{font-size:13px;padding:0 4px;color:var(--mute)}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
@@ -108,45 +108,50 @@ function NewUser({ onDone }) {
   );
 }
 
-function UserRow({ u, me, onDone, setErr }) {
-  const [role, setRole] = useState(u.role);
-  const [extra, setExtra] = useState(u.roles.filter((r) => r !== u.role));
-  const dirty = role !== u.role || [...extra].sort().join() !== u.roles.filter((r) => r !== u.role).sort().join();
-  const toggle = (r) => setExtra((s) => (s.includes(r) ? s.filter((x) => x !== r) : [...s, r]));
-  const save = async () => {
-    setErr('');
-    try { await api(`/users/${u.id}/role`, { method: 'PATCH', body: { role, extraRoles: extra.filter((r) => r !== role) } }); onDone(); } catch (x) { setErr(x.message); }
-  };
-  const [editing, setEditing] = useState(false);
-  const [f, setF] = useState({ name: u.name, email: u.email });
-  const saveInfo = async () => {
-    setErr('');
-    try { await api(`/users/${u.id}`, { method: 'PATCH', body: { name: f.name, email: f.email } }); setEditing(false); onDone(); } catch (x) { setErr(x.message); }
-  };
-  const reset = async () => {
-    const pw = window.prompt(`Mật khẩu mới cho ${u.email} (từ 8 ký tự):`)?.trim();
-    if (!pw) return;
-    if (pw.length < 8) return setErr('Mật khẩu phải từ 8 ký tự.');
-    setErr('');
-    try { await api(`/users/${u.id}/password`, { method: 'POST', body: { password: pw } }); window.alert('Đã đặt lại mật khẩu. Hãy nhắn người dùng đổi lại sau khi đăng nhập.'); } catch (x) { setErr(x.message); }
+/** Hộp thoại sửa tài khoản: tên, email, vai trò chính, vai trò bổ sung, mật khẩu mới (tuỳ chọn). */
+function UserModal({ u, me, onClose, onDone }) {
+  const ref = useRef(null);
+  const [f, setF] = useState({ name: u.name, email: u.email, role: u.role, extra: u.roles.filter((r) => r !== u.role), password: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
+  const toggle = (r) => setF((c) => ({ ...c, extra: c.extra.includes(r) ? c.extra.filter((x) => x !== r) : [...c.extra, r] }));
+  const submit = async (e) => {
+    e.preventDefault(); setErr('');
+    if (f.password && f.password.length < 8) return setErr('Mật khẩu mới phải từ 8 ký tự.');
+    setBusy(true);
+    try {
+      if (f.name.trim() !== u.name || f.email.trim() !== u.email) await api(`/users/${u.id}`, { method: 'PATCH', body: { name: f.name.trim(), email: f.email.trim() } });
+      const extra = f.extra.filter((r) => r !== f.role);
+      if (f.role !== u.role || [...extra].sort().join() !== u.roles.filter((r) => r !== u.role).sort().join()) await api(`/users/${u.id}/role`, { method: 'PATCH', body: { role: f.role, extraRoles: extra } });
+      if (f.password) await api(`/users/${u.id}/password`, { method: 'POST', body: { password: f.password } });
+      onDone();
+    } catch (x) { setErr(x.message || 'Không lưu được'); setBusy(false); }
   };
   return (
+    <dialog ref={ref} className="modal" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <form className="form" onSubmit={submit}>
+        <h3>Sửa tài khoản{u.id === me && <span className="badge st-green" style={{ marginLeft: 8 }}>Bạn</span>}</h3>
+        <label>Họ tên<input required maxLength={120} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+        <label>Email<input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label>Vai trò chính<select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value, extra: f.extra.filter((x) => x !== e.target.value) })}>{ROLE_KEYS.map((r) => <option key={r} value={r}>{USER_ROLE[r]}</option>)}</select></label>
+        <fieldset className="modal-roles"><legend>Vai trò bổ sung</legend>{ROLE_KEYS.filter((r) => r !== f.role).map((r) => <label key={r} className="chk"><input type="checkbox" checked={f.extra.includes(r)} onChange={() => toggle(r)} /> {USER_ROLE[r]}</label>)}</fieldset>
+        <label>Mật khẩu mới (bỏ trống nếu không đổi)<input type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        {err && <p className="err" role="alert">{err}</p>}
+        <div className="act"><button className="btn" disabled={busy}>Lưu</button><button type="button" className="btn alt" onClick={onClose}>Huỷ</button></div>
+      </form>
+    </dialog>
+  );
+}
+
+function UserRow({ u, me, onEdit }) {
+  return (
     <tr>
-      <td>{editing ? (
-        <div className="u-edit">
-          <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Tên" placeholder="Họ tên" />
-          <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Email" placeholder="Email" />
-          <div className="act"><button type="button" className="btn sm" disabled={!f.name.trim() || !f.email.trim()} onClick={saveInfo}>Lưu thông tin</button><button type="button" className="btn sm alt" onClick={() => { setEditing(false); setF({ name: u.name, email: u.email }); }}>Huỷ</button></div>
-        </div>
-      ) : <><b>{u.name}</b>{u.id === me && <span className="badge st-green" style={{ marginLeft: 6 }}>Bạn</span>}<br /><small className="muted">{u.email}</small></>}</td>
-      <td>
-        <select value={role} onChange={(e) => { setRole(e.target.value); setExtra((s) => s.filter((x) => x !== e.target.value)); }} aria-label={`Vai trò chính của ${u.name}`}>
-          {ROLE_KEYS.map((r) => <option key={r} value={r}>{USER_ROLE[r]}</option>)}
-        </select>
-      </td>
-      <td>{ROLE_KEYS.filter((r) => r !== role).map((r) => <label key={r} className="chk sm"><input type="checkbox" checked={extra.includes(r)} onChange={() => toggle(r)} /> {USER_ROLE[r]}</label>)}</td>
+      <td><b>{u.name}</b>{u.id === me && <span className="badge st-green" style={{ marginLeft: 6 }}>Bạn</span>}<br /><small className="muted">{u.email}</small></td>
+      <td>{USER_ROLE[u.role]}</td>
+      <td>{u.roles.filter((r) => r !== u.role).map((r) => USER_ROLE[r]).join(', ') || '—'}</td>
       <td>{fmtDate(u.createdAt)}</td>
-      <td><div className="act"><button type="button" className="btn sm" disabled={!dirty} onClick={save}>Lưu</button><button type="button" className="btn sm alt" onClick={() => setEditing(true)}>Sửa thông tin</button><button type="button" className="btn sm alt" onClick={reset}>Đặt lại mật khẩu</button></div></td>
+      <td><div className="act"><button type="button" className="btn sm" onClick={() => onEdit(u)}>Sửa</button></div></td>
     </tr>
   );
 }
@@ -156,9 +161,11 @@ function Users({ me }) {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const res = useApi('/users', { v });
+  const [editing, setEditing] = useState(null);
   return (
     <>
       <NewUser onDone={reload} />
+      {editing && <UserModal u={editing} me={me} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload(); }} />}
       <section className="card pad">
         <div className="sec-head"><h2>Danh sách tài khoản</h2>
           <label className="lsearch" style={{ maxWidth: 280 }}><span className="sr">Tìm tài khoản</span><input type="search" placeholder="Tìm theo tên hoặc email" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -170,7 +177,7 @@ function Users({ me }) {
           return (
             <div className="table-wrap"><table>
               <thead><tr><th>Tài khoản</th><th>Vai trò chính</th><th>Vai trò bổ sung</th><th>Ngày tạo</th><th></th></tr></thead>
-              <tbody>{rows.map((u) => <UserRow key={`${u.id}-${u.role}-${u.roles.join()}`} u={u} me={me} onDone={reload} setErr={setErr} />)}</tbody>
+              <tbody>{rows.map((u) => <UserRow key={u.id} u={u} me={me} onEdit={setEditing} />)}</tbody>
             </table></div>
           );
         }}</Async>
