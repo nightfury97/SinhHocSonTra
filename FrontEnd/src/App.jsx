@@ -8,7 +8,6 @@ const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~8
 import DataHub from './pages/DataHub.jsx';
 import Contribute from './pages/Contribute.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
-import Manage from './pages/Manage.jsx';
 import Admin from './pages/Admin.jsx';
 import LoginPage from './pages/Login.jsx';
 import { isStaff, USER_ROLE } from './taxa.js';
@@ -77,8 +76,7 @@ function Nav() {
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
-      {isStaff(user) && <NavLink to="/quan-ly">Bàn làm việc</NavLink>}
-      {user?.role === 'ADMIN' && <NavLink to="/quan-tri" className="admin-link">Quản trị hệ thống</NavLink>}
+      {isStaff(user) && <NavLink to="/quan-tri" className={user.role === 'ADMIN' ? 'admin-link' : undefined}>{user.role === 'ADMIN' ? 'Quản trị hệ thống' : 'Xử lý hồ sơ'}</NavLink>}
       <span className="navend">
         {user?.roles?.length > 1 && (
           <label className="rolesel">
@@ -120,7 +118,7 @@ function useEmbedHeight() {
   }, []);
   useEffect(() => {
     const cur = NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)));
-    const page = cur ? cur[1] : loc.pathname === '/dang-nhap' ? 'Đăng nhập' : loc.pathname === '/quan-ly' ? 'Bàn làm việc' : loc.pathname === '/quan-tri' ? 'Quản trị hệ thống' : '';
+    const page = cur ? cur[1] : loc.pathname === '/dang-nhap' ? 'Đăng nhập' : loc.pathname === '/quan-tri' ? 'Quản trị hệ thống' : '';
     document.title = page && page !== 'Trang chủ' ? `${page} · Đa dạng sinh học Sơn Trà` : 'Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến';
     window.scrollTo(0, 0);
     if (IN_FRAME) window.parent.postMessage({ type: 'sontra-bio:navigate' }, '*');
@@ -181,7 +179,7 @@ export default function App() {
             <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage key="tour" tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
-            <Route path="/quan-ly" element={<Manage />} />
+            <Route path="/quan-ly" element={<Navigate to="/quan-tri?tab=hs-data" replace />} />
             <Route path="/quan-tri" element={<Admin />} />
             <Route path="/dang-nhap" element={<LoginPage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />

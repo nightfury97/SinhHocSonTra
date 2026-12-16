@@ -81,7 +81,8 @@ export default function SpeciesList() {
     <>
       <PageHead title="Danh lục loài" lead="Các loài động vật, thực vật đã ghi nhận ở bán đảo Sơn Trà." />
 
-      <div className="lbar">
+      <div className="list-layout">
+      <aside className="lbar lside" aria-label="Bộ lọc">
         <div className="lbar-top">
           <label className="lsearch">
             <span className="sr">Tìm kiếm trong danh lục</span>
@@ -96,10 +97,6 @@ export default function SpeciesList() {
               <option value="both">Cả hai danh mục</option>
             </select>
           </label>
-          <div className="seg" role="group" aria-label="Kiểu hiển thị">
-            <button type="button" aria-pressed={view === 'grid'} onClick={() => set('view', '')} title="Dạng lưới"><Ico n="grid" size={18} /></button>
-            <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', 'list')} title="Dạng danh sách"><Ico n="list" size={18} /></button>
-          </div>
         </div>
 
         <div className="gtabs" role="group" aria-label="Nhóm sinh vật">
@@ -110,15 +107,19 @@ export default function SpeciesList() {
             </button>
           ))}
         </div>
+      </aside>
 
-      </div>
-
+      <div className="lmain">
       <div className="rbar" aria-live="polite">
         <span className="muted">{res.data ? `${total.toLocaleString('vi-VN')} loài` : 'Đang tải…'}</span>
         {chips.map(([k, label]) => (
           <button key={k} type="button" className="fchip" onClick={() => set(k, '')} aria-label={`Bỏ lọc ${label}`}>{label} <span aria-hidden="true">×</span></button>
         ))}
         {(chips.length > 0 || group) && <button type="button" className="linklike" onClick={clearAll}>Xoá tất cả bộ lọc</button>}
+          <div className="seg rbar-view" role="group" aria-label="Kiểu hiển thị">
+            <button type="button" aria-pressed={view === 'grid'} onClick={() => set('view', '')} title="Dạng lưới"><Ico n="grid" size={18} /></button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', 'list')} title="Dạng danh sách"><Ico n="list" size={18} /></button>
+          </div>
       </div>
 
       <Async res={res} skeleton={<SkeletonGrid n={8} />}>{() => (
@@ -140,6 +141,8 @@ export default function SpeciesList() {
           </>
         )
       )}</Async>
+      </div>
+      </div>
     </>
   );
 }

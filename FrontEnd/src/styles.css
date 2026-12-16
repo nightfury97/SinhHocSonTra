@@ -422,3 +422,20 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .rec-code{font-size:13px;color:var(--mute)}.rec-code code{background:#eef3f9;padding:1px 6px;border-radius:5px;color:var(--ink);user-select:all}
 
 .modal{border:0;border-radius:14px;padding:22px;max-width:460px;width:calc(100% - 32px);box-shadow:0 20px 60px #0b2b3f55}.modal::backdrop{background:#0b2b3f80}.modal .form{display:grid;gap:12px}.modal h3{margin:0}.modal-roles{border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px}.modal-roles legend{font-size:13px;padding:0 4px;color:var(--mute)}
+/* Danh sách ghi nhận quản trị: nút xếp hàng ngang, form sửa chiếm cả dòng */
+.feed li>.obs-act{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.feed li>.obs-act .btn{width:auto;min-width:84px}
+.feed li>form.obs-edit{flex:1 1 100%;width:100%;order:10;margin-top:6px}
+.rec-code code{word-break:break-all}
+
+/* Danh lục: bộ lọc một cột bên trái, danh sách ảnh bên phải */
+.list-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.lside{position:sticky;top:76px;display:grid;gap:14px;max-height:calc(100vh - 100px);overflow:auto;padding:2px}
+.lside .lbar-top{display:grid;gap:10px}.lside .lsearch,.lside .lsort,.lside .lsort select{width:100%}
+.lside .gtabs{display:grid;gap:2px;overflow:visible;flex-wrap:nowrap}
+.lside .gtabs button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;border-radius:10px;text-align:left;white-space:nowrap}
+.lside .gtabs button small{margin-left:auto}
+.lmain{min-width:0}.rbar .rbar-view{margin-left:auto}
+@media(max-width:900px){.list-layout{grid-template-columns:minmax(0,1fr)}.lside{position:static;max-height:none}.lside .gtabs{display:flex;overflow-x:auto}.lside .gtabs button{width:auto}}
+.lside{min-width:0;overflow-x:hidden}.lside>*,.lside .lbar-top>*{min-width:0;max-width:100%;box-sizing:border-box}
+.lside .lsearch{flex:none}.lside .gtabs button{white-space:normal;overflow:hidden}.lside .gtabs button small{flex:none}
