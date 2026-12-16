@@ -379,3 +379,4 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .map-wrap.fs{display:flex;flex-direction:column}
 .map-wrap.fs .map-box{flex:1;min-height:0;border-radius:0}
 .map-wrap.fs .map{height:100%;min-height:0}
+.tab-groups{display:flex;flex-wrap:wrap;gap:6px 28px;border-bottom:1px solid var(--line);margin-bottom:6px}.tab-group{display:grid;gap:2px}.tab-group>small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-left:14px}.tab-group .tabs{border-bottom:0;margin:0}
