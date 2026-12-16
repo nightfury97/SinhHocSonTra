@@ -5,6 +5,7 @@ import { newSpeciesKeys } from '../species/species.routes';
 import { TAXON_GROUPS } from '../../utils/enums';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
+import { webDatasetId } from '../datasets/webDataset';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateBody } from '../../middleware/validate';
 import { authenticate, authorize } from '../../middleware/auth';
@@ -128,7 +129,7 @@ router.post(
       })).id;
     } else if (!(await prisma.species.findUnique({ where: { id: speciesId }, select: { id: true } }))) throw ApiError.badRequest('Loài không tồn tại.');
     const observation = await prisma.observation.create({
-      data: { ...body, speciesId, observerId: req.user!.id },
+      data: { ...body, speciesId, observerId: req.user!.id, datasetId: await webDatasetId() },
       include: { species: true },
     });
     res.status(201).json(observation);
