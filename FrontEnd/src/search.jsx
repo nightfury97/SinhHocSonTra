@@ -9,14 +9,6 @@ import { useAuth } from './auth.jsx';
 /** Bỏ dấu tiếng Việt, hạ chữ thường — để gõ "chavachannau" hay "cha va" đều tìm được "Chà vá chân nâu". */
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
-const PAGES = [
-  ['/loai', 'Danh lục loài', 'Tra cứu các loài đã ghi nhận', 'list'],
-  ['/ban-do', 'Bản đồ ghi nhận', 'Xem điểm ghi nhận trên bán đảo', 'map'],
-  ['/ban-do-tham-quan', 'Bản đồ tham quan', 'Tuyến tham quan, điểm dừng chân, địa danh', 'map'],
-  ['/gui-ghi-nhan', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn', 'plus'],
-  ['/so-lieu?tab=tai-lieu', 'Thư viện tài liệu', 'Tìm trong toàn văn tài liệu gốc', 'news'],
-  ['/so-lieu', 'Dữ liệu (số liệu, tải Darwin Core)', 'Biểu đồ, tải Darwin Core', 'chart'],
-  ['/tin-tuc', 'Tin tức và hoạt động', '', 'news'],
 // Danh sách chức năng tìm được trong ô tìm kiếm: [đường dẫn | hành động, tên, mô tả, biểu tượng, nhóm, từ khoá, điều kiện]
 // Nhóm "Trong trang chủ" cuộn tới mục tương ứng; nhóm Bàn làm việc / Quản trị chỉ hiện với tài khoản có quyền.
 const FUNCS = [
