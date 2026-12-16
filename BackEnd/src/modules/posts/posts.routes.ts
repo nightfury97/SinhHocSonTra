@@ -5,6 +5,7 @@ import { asyncHandler } from '../../middleware/asyncHandler';
 import { validateBody } from '../../middleware/validate';
 import { authenticate, authorize } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
+import { clearResponseCache } from '../../middleware/responseCache';
 import { slugify } from '../datasets/importers/taxonomy';
 import { storePostImage } from './postImages';
 
@@ -138,12 +139,14 @@ router.post(
   asyncHandler(async (req, res) => {
     const p = await prisma.post.findUnique({ where: { id: req.params.id } });
     if (!p) throw ApiError.notFound('Post not found');
-    if (p.authorId !== req.user!.id) throw ApiError.forbidden('Chỉ tác giả được gửi duyệt');
+    if (p.authorId !== req.user!.id) throw ApiError.forbidden('Chỉ tác giả được đăng bài');
+    // Đăng là hiển thị ngay, không qua duyệt. Admin vẫn có thể gỡ bài sau khi đăng.
     const r = await prisma.post.updateMany({
       where: { id: p.id, status: { in: ['DRAFT', 'RETURNED'] } },
-      data: { status: p.scientific ? 'PENDING_EXPERT' : 'PENDING_PUBLISH', reviewNote: null },
+      data: { status: 'PUBLISHED', publishedAt: new Date(), reviewNote: null },
     });
-    if (r.count === 0) throw ApiError.conflict('Bài không ở trạng thái có thể gửi duyệt');
+    if (r.count === 0) throw ApiError.conflict('Bài không ở trạng thái có thể đăng');
+    clearResponseCache();
     res.json(await prisma.post.findUnique({ where: { id: p.id } }));
   })
 );

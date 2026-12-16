@@ -19,17 +19,11 @@ function useAct(reload) {
 const ask = (msg) => window.prompt(msg)?.trim() || null;
 
 // ───────────── Tin bài ─────────────
-function PostsTab({ user }) {
+export function PostsTab({ user }) {
   const [v, reload] = useReload();
   const [err, run] = useAct(reload);
   const [edit, setEdit] = useState(null);
   const mine = useApi('/posts/manage', { scope: 'mine', v });
-  const canQueue = ['EXPERT', 'ADMIN'].includes(user.role);
-  const queue = useApi(canQueue ? '/posts/manage' : null, { scope: 'queue', v });
-  const review = (p, approve) => run(async () => {
-    const note = approve ? undefined : ask('Góp ý trả lại (bắt buộc):'); if (!approve && !note) return;
-    await api(`/posts/${p.id}/review`, { method: 'POST', body: { approve, note } });
-  });
   return (
     <>
       {err && <p className="err" role="alert">{err}</p>}
@@ -41,28 +35,13 @@ function PostsTab({ user }) {
             <div className="act">
               {['DRAFT', 'RETURNED'].includes(p.status) && <>
                 <button className="btn sm alt" onClick={() => setEdit(p)}>Sửa</button>
-                <button className="btn sm" onClick={() => run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Gửi duyệt</button>
+                <button className="btn sm" onClick={() => window.confirm('Đăng bài này? Bài sẽ hiển thị ngay trên trang Tin tức.') && run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Đăng bài</button>
                 <button className="btn sm alt" onClick={() => window.confirm('Xoá bài nháp này?') && run(() => api(`/posts/${p.id}`, { method: 'DELETE' }))}>Xoá</button>
               </>}
               {p.status === 'PUBLISHED' && <Link className="btn sm alt" to={`/tin-tuc/${p.slug}`}>Xem</Link>}
             </div></li>
         ))}</ul>
       )}</Async>
-      {canQueue && <>
-        <h3>Chờ duyệt / đã đăng</h3>
-        <Async res={queue}>{(list) => list.length === 0 ? <Empty>Không có bài nào cần xử lý.</Empty> : (
-          <ul className="feed">{list.map((p) => (
-            <li key={p.id}><div><b>{p.title}</b><span>{p.author?.name} · {fmtDate(p.updatedAt)}{p.scientific ? ' · nội dung khoa học' : ''}</span></div><Badge map={POST_STATUS} k={p.status} />
-              <div className="act">
-                {p.authorId !== user.id && ['PENDING_EXPERT', 'PENDING_PUBLISH'].includes(p.status) && (p.status === 'PENDING_EXPERT' || user.role === 'ADMIN') && <>
-                  <button className="btn sm" onClick={() => review(p, true)}>{p.status === 'PENDING_EXPERT' ? 'Duyệt chuyên môn' : 'Duyệt đăng'}</button>
-                  <button className="btn sm alt" onClick={() => review(p, false)}>Trả lại</button>
-                </>}
-                {p.status === 'PUBLISHED' && user.role === 'ADMIN' && <button className="btn sm alt" onClick={() => { const note = ask('Lý do gỡ bài:'); note && run(() => api(`/posts/${p.id}/takedown`, { method: 'POST', body: { note } })); }}>Gỡ bài</button>}
-              </div></li>
-          ))}</ul>
-        )}</Async>
-      </>}
     </>
   );
 }
@@ -276,7 +255,6 @@ function CoordsTab({ user }) {
 }
 
 const TABS = [
-  ['posts', 'Tin bài', PostsTab],
   ['data', 'Nhập dữ liệu', DatasetsTab],
   ['prop', 'Phiếu sửa hồ sơ', ProposalsTab],
   ['coords', 'Toạ độ loài', CoordsTab],
@@ -285,14 +263,14 @@ const TABS = [
 export default function Manage() {
   const { user, ready } = useAuth();
   const [sp, setSp] = useSearchParams();
-  const tab = TABS.some((t) => t[0] === sp.get('tab')) ? sp.get('tab') : 'posts';
-  const setTab = (k) => setSp(k === 'posts' ? {} : { tab: k }, { replace: true });
+  const tab = TABS.some((t) => t[0] === sp.get('tab')) ? sp.get('tab') : TABS[0][0];
+  const setTab = (k) => setSp(k === TABS[0][0] ? {} : { tab: k }, { replace: true });
   if (!ready) return null;
   if (!isStaff(user)) return <><PageHead title="Bàn làm việc" /><Empty>Trang dành cho cán bộ có tài khoản. <Link to="/gui-ghi-nhan">Đăng nhập</Link></Empty></>;
   const Cur = TABS.find((t) => t[0] === tab)[2];
   return (
     <>
-      <PageHead title="Bàn làm việc" lead={`Xin chào ${user.name} · ${USER_ROLE[user.role]}. Công việc chuyên môn hằng ngày: viết và duyệt tin bài, nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
+      <PageHead title="Bàn làm việc" lead={`Xin chào ${user.name} · ${USER_ROLE[user.role]}. Công việc chuyên môn hằng ngày: nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
       <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
       <div style={{ display: 'grid', gap: 14 }}><Cur user={user} /></div>
     </>

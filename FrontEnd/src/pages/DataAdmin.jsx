@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { Async } from '../ui.jsx';
@@ -100,34 +101,90 @@ function SpeciesAdmin() {
 }
 
 // ───────────── Ghi nhận ─────────────
-function ObsEdit({ o, onSave, onCancel }) {
-  const [f, setF] = useState({ place: o.place || '', note: o.note || '', count: o.count ?? '', observedAt: (o.observedAt || '').slice(0, 10), lat: o.lat ?? '', lng: o.lng ?? '' });
+const COORD_SRC = ['GPS_field', 'EXIF_GPS', 'converted_UTM49N', 'converted_VN2000_assumed'];
+const toNum = (v) => (v === '' || v == null ? null : Number(v));
+const toStr = (v) => (v.trim() === '' ? null : v.trim());
+
+/** Sửa chi tiết một bản ghi: loài, thời gian, địa điểm, toạ độ, người ghi, sinh cảnh, nguồn và ảnh. */
+function ObsEdit({ o, onSave, onCancel, onPhotoRemoved }) {
+  const species = useApi('/species');
+  const init = {
+    speciesId: o.speciesId, place: o.place || '', area: o.area || '', note: o.note || '', count: o.count ?? '',
+    observedAt: (o.observedAt || '').slice(0, 10), dateLabel: o.dateLabel || '',
+    lat: o.lat ?? '', lng: o.lng ?? '', coordSource: o.coordSource || '', coordUncertaintyM: o.coordUncertaintyM ?? '',
+    basisOfRecord: o.basisOfRecord || 'HUMAN_OBSERVATION', recordedBy: o.recordedBy || '', identifiedBy: o.identifiedBy || '',
+    preparations: o.preparations || '', habitat: o.habitat || '', sourceRef: o.sourceRef || '', sensitive: !!o.sensitive,
+  };
+  const [f, setF] = useState(init);
+  const [sp, setSp] = useState(o.species ? `${o.species.name} (${o.species.scientificName})` : '');
   const up = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const list = species.data || [];
+  const pick = (text) => {
+    setSp(text);
+    const hit = list.find((x) => `${x.name} (${x.scientificName})` === text);
+    if (hit) setF((cur) => ({ ...cur, speciesId: hit.id }));
+  };
+  const payload = (f) => ({
+      speciesId: f.speciesId, place: f.place.trim(), area: toStr(f.area), note: toStr(f.note), count: toNum(f.count),
+      observedAt: f.observedAt || null, dateLabel: toStr(f.dateLabel), lat: toNum(f.lat), lng: toNum(f.lng),
+      coordSource: toStr(f.coordSource), coordUncertaintyM: toNum(f.coordUncertaintyM), basisOfRecord: f.basisOfRecord,
+      recordedBy: toStr(f.recordedBy), identifiedBy: toStr(f.identifiedBy), preparations: toStr(f.preparations),
+      habitat: toStr(f.habitat), sourceRef: toStr(f.sourceRef), sensitive: f.sensitive,
+  });
   const submit = (e) => {
     e.preventDefault();
-    onSave({ place: f.place.trim(), note: f.note.trim() || null, count: f.count === '' ? null : Number(f.count), observedAt: f.observedAt || undefined, lat: f.lat === '' ? null : Number(f.lat), lng: f.lng === '' ? null : Number(f.lng) });
+    // Chỉ gửi trường đã đổi: tránh ghi đè bằng giá trị đã bị che (địa điểm/toạ độ/ghi chú của loài được bảo vệ).
+    const now = payload(f); const base = payload(init);
+    const body = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== base[k]));
+    if (Object.keys(body).length === 0) return onCancel();
+    onSave(body);
   };
+  const hid = !!o.coordsWithheld;
+  const rmPhoto = async (p) => { if (window.confirm('Xoá ảnh này khỏi bản ghi?')) { await api(`/observations/${o.id}/photos/${p.id}`, { method: 'DELETE' }); onPhotoRemoved(); } };
   return (
-    <form className="form" onSubmit={submit} style={{ gridColumn: '1 / -1', padding: 12, background: 'var(--sky)', borderRadius: 10 }}>
-      <div className="two"><label>Địa điểm<input required value={f.place} onChange={up('place')} /></label><label>Ngày<input type="date" value={f.observedAt} onChange={up('observedAt')} /></label></div>
-      <div className="two"><label>Số cá thể<input type="number" min="1" value={f.count} onChange={up('count')} /></label><label>Ghi chú<input value={f.note} onChange={up('note')} /></label></div>
-      <div className="two"><label>Vĩ độ<input type="number" step="any" value={f.lat} onChange={up('lat')} /></label><label>Kinh độ<input type="number" step="any" value={f.lng} onChange={up('lng')} /></label></div>
-      <div className="act"><button className="btn sm">Lưu</button><button type="button" className="btn sm alt" onClick={onCancel}>Huỷ</button></div>
+    <form className="form obs-edit" onSubmit={submit}>
+      {hid && <p className="note">Loài thuộc diện bảo vệ vị trí: địa điểm, toạ độ và ghi chú đang bị che nên không sửa ở đây (cần quyền Kiểm lâm/xem toạ độ).</p>}
+      <p className="rec-code">Đang sửa bản ghi <code>{o.externalId || o.id}</code></p>
+      <h4>Loài và thời gian</h4>
+      <label>Loài<input list={`sp-${o.id}`} value={sp} onChange={(e) => pick(e.target.value)} placeholder="Gõ tên loài rồi chọn trong gợi ý" required />
+        <datalist id={`sp-${o.id}`}>{list.map((x) => <option key={x.id} value={`${x.name} (${x.scientificName})`} />)}</datalist></label>
+      <div className="two"><label>Ngày ghi nhận<input type="date" value={f.observedAt} onChange={up('observedAt')} /></label><label>Nhãn thời gian gốc (vd 2012-03/2012-12)<input value={f.dateLabel} onChange={up('dateLabel')} /></label></div>
+      <h4>Địa điểm và toạ độ</h4>
+      <div className="two"><label>Địa điểm<input required disabled={hid} value={f.place} onChange={up('place')} /></label><label>Khu vực công bố<input value={f.area} onChange={up('area')} /></label></div>
+      <div className="two"><label>Vĩ độ<input type="number" disabled={hid} step="any" value={f.lat} onChange={up('lat')} /></label><label>Kinh độ<input type="number" disabled={hid} step="any" value={f.lng} onChange={up('lng')} /></label></div>
+      <div className="two"><label>Nguồn toạ độ<input list="coord-src" value={f.coordSource} onChange={up('coordSource')} /><datalist id="coord-src">{COORD_SRC.map((c) => <option key={c} value={c} />)}</datalist></label><label>Sai số toạ độ (m)<input type="number" min="0" value={f.coordUncertaintyM} onChange={up('coordUncertaintyM')} /></label></div>
+      <h4>Ghi nhận</h4>
+      <div className="two"><label>Số cá thể<input type="number" min="1" value={f.count} onChange={up('count')} /></label><label>Loại bản ghi<select value={f.basisOfRecord} onChange={up('basisOfRecord')}>{Object.entries(BASIS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label></div>
+      <div className="two"><label>Người ghi nhận<input value={f.recordedBy} onChange={up('recordedBy')} /></label><label>Người định danh<input value={f.identifiedBy} onChange={up('identifiedBy')} /></label></div>
+      <div className="two"><label>Sinh cảnh<input value={f.habitat} onChange={up('habitat')} /></label><label>Mẫu vật<input value={f.preparations} onChange={up('preparations')} /></label></div>
+      <label>Nguồn tham chiếu<input value={f.sourceRef} onChange={up('sourceRef')} /></label>
+      <label>Ghi chú<textarea rows={3} disabled={hid} value={f.note} onChange={up('note')} /></label>
+      <label className="chk"><input type="checkbox" checked={f.sensitive} onChange={(e) => setF({ ...f, sensitive: e.target.checked })} /> Ghi nhận nhạy cảm (loài cần bảo vệ vị trí)</label>
+      {o.photos?.length > 0 && <div><h4>Ảnh ({o.photos.length})</h4><span className="mine-ph">{o.photos.map((p) => <span key={p.id} className="ph-rm"><img src={mediaUrl(p.thumbUrl)} alt="Ảnh ghi nhận" loading="lazy" /><button type="button" className="btn sm danger" onClick={() => rmPhoto(p)}>Xoá</button></span>)}</span></div>}
+      {o.externalId && <p className="note">Mã gốc: {o.externalId}</p>}
+      <div className="act"><button className="btn sm">Lưu thay đổi</button><button type="button" className="btn sm alt" onClick={onCancel}>Huỷ</button></div>
     </form>
   );
 }
 
 function ObsAdmin() {
   const [v, reload] = useReload();
-  const [status, setStatus] = useState('PENDING');
+  const [sp] = useSearchParams();
+  const [status, setStatus] = useState(sp.get('q') ? '' : 'PENDING');
+  const [q, setQ] = useState(sp.get('q') || '');
+  const [qq, setQq] = useState(sp.get('q') || '');
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const [msg, run] = useRunner(reload);
-  const res = useApi('/observations', { status, page, pageSize: 15, v });
+  const res = useApi('/observations', { status: status || undefined, q: qq || undefined, page, pageSize: 15, v });
   return (
     <section className="card pad">
       <h2>Quản lý ghi nhận</h2>
-      <div className="row">{[['PENDING', 'Chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['REJECTED', 'Từ chối']].map(([k, l]) => <button key={k} type="button" className={`chip${status === k ? ' on' : ''}`} onClick={() => { setStatus(k); setPage(1); }}>{l}</button>)}</div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); setQq(q.trim()); setPage(1); }}>
+        <label className="lsearch" style={{ maxWidth: 360 }}><span className="sr">Tìm bản ghi</span><input type="search" placeholder="Tìm theo mã bản ghi, loài, địa điểm, người ghi…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <button className="btn sm">Tìm</button>
+      </form>
+      <div className="row">{[['', 'Tất cả'], ['PENDING', 'Chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['REJECTED', 'Từ chối']].map(([k, l]) => <button key={k} type="button" className={`chip${status === k ? ' on' : ''}`} onClick={() => { setStatus(k); setPage(1); }}>{l}</button>)}</div>
       <Msg msg={msg} />
       <Async res={res}>{({ items, total, pageSize }) => (
         <>
@@ -137,6 +194,7 @@ function ObsAdmin() {
               <li key={o.id} style={{ flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 220 }}>
                   <b>{o.species?.name}</b> <small><i>{o.species?.scientificName}</i></small>
+                  <span className="rec-code">Mã bản ghi: <code>{o.externalId || o.id}</code></span>
                   <span>{o.place} · {fmtDate(o.observedAt)}{o.count ? ` · ${o.count} cá thể` : ''} · {BASIS[o.basisOfRecord]} · {o.observer?.name || o.dataset?.name || 'nhập từ bộ dữ liệu'}</span>
                   {o.note && <span>Ghi chú: {o.note}</span>}
                   {o.photos?.length > 0 && <span className="mine-ph">{o.photos.map((p) => <a key={p.id} href={mediaUrl(p.url)} target="_blank" rel="noopener noreferrer"><img src={mediaUrl(p.thumbUrl)} alt="Ảnh ghi nhận" loading="lazy" /></a>)}</span>}
@@ -148,7 +206,7 @@ function ObsAdmin() {
                   <button type="button" className="btn sm alt" onClick={() => setEdit(edit === o.id ? null : o.id)}>Sửa</button>
                   <button type="button" className="btn sm danger" onClick={() => window.confirm('Xoá hẳn ghi nhận này (kèm ảnh)? Không hoàn tác được.') && run(() => api(`/observations/${o.id}`, { method: 'DELETE' }), 'Đã xoá.')}>Xoá</button>
                 </div>
-                {edit === o.id && <ObsEdit o={o} onCancel={() => setEdit(null)} onSave={async (body) => { if (await run(() => api(`/observations/${o.id}`, { method: 'PATCH', body }), 'Đã sửa ghi nhận.')) setEdit(null); }} />}
+                {edit === o.id && <ObsEdit o={o} onCancel={() => setEdit(null)} onPhotoRemoved={reload} onSave={async (body) => { if (await run(() => api(`/observations/${o.id}`, { method: 'PATCH', body }), 'Đã sửa ghi nhận.')) setEdit(null); }} />}
               </li>
             ))}</ul>
           )}
@@ -192,7 +250,8 @@ function DatasetAdmin() {
 }
 
 export default function DataAdmin() {
-  const [sub, setSub] = useState('species');
+  const [sp] = useSearchParams();
+  const [sub, setSub] = useState(sp.get('q') ? 'obs' : 'species');
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div className="row">{SUBS.map(([k, l]) => <button key={k} type="button" className={`chip${sub === k ? ' on' : ''}`} onClick={() => setSub(k)}>{l}</button>)}</div>

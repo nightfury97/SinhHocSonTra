@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
-import { Async, Ico, PageHead } from '../ui.jsx';
+import { Async, Empty, Ico, PageHead } from '../ui.jsx';
 import { POST_STATUS, USER_ROLE, fmtDate, fmtNum } from '../taxa.js';
 import { mediaUrl } from '../api.js';
 import { Markdown } from '../markdown.jsx';
@@ -12,6 +12,11 @@ import DataAdmin from './DataAdmin.jsx';
 
 const ROLE_KEYS = Object.keys(USER_ROLE);
 const useReload = () => { const [v, set] = useState(0); return [v, () => set((x) => x + 1)]; };
+function useAct(reload) {
+  const [err, setErr] = useState('');
+  const run = async (fn) => { setErr(''); try { await fn(); reload(); } catch (x) { setErr(x.message); } };
+  return [err, run];
+}
 const fmtUptime = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} ngày ${Math.floor((s % 86400) / 3600)} giờ` : s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.floor((s % 3600) / 60)} phút` : `${Math.floor(s / 60)} phút`);
 
 // ───────────── Tổng quan ─────────────
@@ -112,6 +117,12 @@ function UserRow({ u, me, onDone, setErr }) {
     setErr('');
     try { await api(`/users/${u.id}/role`, { method: 'PATCH', body: { role, extraRoles: extra.filter((r) => r !== role) } }); onDone(); } catch (x) { setErr(x.message); }
   };
+  const [editing, setEditing] = useState(false);
+  const [f, setF] = useState({ name: u.name, email: u.email });
+  const saveInfo = async () => {
+    setErr('');
+    try { await api(`/users/${u.id}`, { method: 'PATCH', body: { name: f.name, email: f.email } }); setEditing(false); onDone(); } catch (x) { setErr(x.message); }
+  };
   const reset = async () => {
     const pw = window.prompt(`Mật khẩu mới cho ${u.email} (từ 8 ký tự):`)?.trim();
     if (!pw) return;
@@ -121,7 +132,13 @@ function UserRow({ u, me, onDone, setErr }) {
   };
   return (
     <tr>
-      <td><b>{u.name}</b>{u.id === me && <span className="badge st-green" style={{ marginLeft: 6 }}>Bạn</span>}<br /><small className="muted">{u.email}</small></td>
+      <td>{editing ? (
+        <div className="u-edit">
+          <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="Tên" placeholder="Họ tên" />
+          <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="Email" placeholder="Email" />
+          <div className="act"><button type="button" className="btn sm" disabled={!f.name.trim() || !f.email.trim()} onClick={saveInfo}>Lưu thông tin</button><button type="button" className="btn sm alt" onClick={() => { setEditing(false); setF({ name: u.name, email: u.email }); }}>Huỷ</button></div>
+        </div>
+      ) : <><b>{u.name}</b>{u.id === me && <span className="badge st-green" style={{ marginLeft: 6 }}>Bạn</span>}<br /><small className="muted">{u.email}</small></>}</td>
       <td>
         <select value={role} onChange={(e) => { setRole(e.target.value); setExtra((s) => s.filter((x) => x !== e.target.value)); }} aria-label={`Vai trò chính của ${u.name}`}>
           {ROLE_KEYS.map((r) => <option key={r} value={r}>{USER_ROLE[r]}</option>)}
@@ -129,7 +146,7 @@ function UserRow({ u, me, onDone, setErr }) {
       </td>
       <td>{ROLE_KEYS.filter((r) => r !== role).map((r) => <label key={r} className="chk sm"><input type="checkbox" checked={extra.includes(r)} onChange={() => toggle(r)} /> {USER_ROLE[r]}</label>)}</td>
       <td>{fmtDate(u.createdAt)}</td>
-      <td><div className="act"><button type="button" className="btn sm" disabled={!dirty} onClick={save}>Lưu</button><button type="button" className="btn sm alt" onClick={reset}>Đặt lại mật khẩu</button></div></td>
+      <td><div className="act"><button type="button" className="btn sm" disabled={!dirty} onClick={save}>Lưu</button><button type="button" className="btn sm alt" onClick={() => setEditing(true)}>Sửa thông tin</button><button type="button" className="btn sm alt" onClick={reset}>Đặt lại mật khẩu</button></div></td>
     </tr>
   );
 }
@@ -196,7 +213,7 @@ function PostRow({ p, me, open, onToggle, onEdit, run }) {
         {p.status === 'PUBLISHED' && <Link className="btn sm alt" to={`/tin-tuc/${p.slug}`}>Xem trên web</Link>}
         {p.status === 'PUBLISHED' && <button type="button" className="btn sm alt" onClick={() => { const n = note('Lý do gỡ bài (từ 5 ký tự):'); n && run(() => api(`/posts/${p.id}/takedown`, { method: 'POST', body: { note: n } })); }}>Gỡ bài</button>}
         {p.status === 'TAKEN_DOWN' && <button type="button" className="btn sm" onClick={() => window.confirm('Đăng lại bài này?') && run(() => api(`/posts/${p.id}/republish`, { method: 'POST' }))}>Đăng lại</button>}
-        {['DRAFT', 'RETURNED'].includes(p.status) && own && <button type="button" className="btn sm" onClick={() => run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Gửi duyệt</button>}
+        {['DRAFT', 'RETURNED'].includes(p.status) && own && <button type="button" className="btn sm" onClick={() => window.confirm('Đăng bài này? Bài sẽ hiển thị ngay trên trang Tin tức.') && run(() => api(`/posts/${p.id}/submit`, { method: 'POST' }))}>Đăng bài</button>}
         <button type="button" className="btn sm alt" onClick={onEdit}>{own || ['DRAFT', 'RETURNED'].includes(p.status) ? 'Sửa' : 'Sửa nội dung'}</button>
         <button type="button" className="btn sm danger" onClick={() => window.confirm(`Xoá hẳn bài “${p.title}”? Không hoàn tác được.`) && run(() => api(`/posts/${p.id}`, { method: 'DELETE' }))}>Xoá</button>
       </div>
@@ -240,7 +257,7 @@ function News({ user }) {
           {list.map((p) => <PostRow key={p.id} p={p} me={user.id} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)} onEdit={() => setEdit(p)} run={run} />)}
         </ul>
       )}</Async>
-      <p className="note">Quy trình: Nháp → (Chờ chuyên môn, nếu bài có nội dung khoa học) → Chờ duyệt đăng → Đã đăng. Không ai tự duyệt bài của mình. Bài đã đăng sửa được nội dung mà không đổi trạng thái.</p>
+      <p className="note">Quy trình: Nháp → Đã đăng (hiển thị ngay, không qua duyệt). Quản trị có thể gỡ bài khi cần. Bài đã đăng sửa được nội dung mà không đổi trạng thái.</p>
     </>
   );
 }
@@ -296,23 +313,61 @@ const QA_LABEL = {
 /** Các vấn đề dữ liệu do CSDL Darwin Core ghi nhận, để chủ dữ liệu soát lại. */
 function Quality() {
   const [flag, setFlag] = useState('');
-  const res = useApi(`/admin/qa${flag ? `?flag=${encodeURIComponent(flag)}` : ''}`);
+  const [status, setStatus] = useState('open');
+  const [v, reload] = useReload();
+  const [err, run] = useAct(reload);
+  const res = useApi('/admin/qa', { flag, status, v });
+  const resolve = (body, n, what) => window.confirm(`Xử lý theo đề xuất ${n} cờ (${what})? Cờ sẽ chuyển sang "Đã xử lý", dữ liệu gốc không bị sửa.`) && run(() => api('/admin/qa/resolve', { method: 'POST', body }));
   return (
-    <Async res={res}>{(d) => (
-      <section className="card pad">
-        <h2>Chất lượng dữ liệu (CSDL Darwin Core)</h2>
-        <p className="note">Các cờ do người lập CSDL ghi nhận. Cần chủ dữ liệu xác nhận hoặc sửa ở file gốc rồi nạp lại.</p>
-        <div className="row">
-          <button type="button" className={`chip${flag === '' ? ' on' : ''}`} onClick={() => setFlag('')}>Tất cả ({fmtNum(d.byFlag.reduce((a, f) => a + f.count, 0))})</button>
-          {d.byFlag.map((f) => <button key={f.flag} type="button" className={`chip${flag === f.flag ? ' on' : ''}`} onClick={() => setFlag(f.flag)}>{QA_LABEL[f.flag] || f.flag} ({f.count})</button>)}
-        </div>
-        <div className="table-wrap"><table>
-          <thead><tr><th>Loại</th><th>Bảng</th><th>Mã bản ghi</th><th>Chi tiết</th></tr></thead>
-          <tbody>{d.items.map((q) => <tr key={q.id}><td>{QA_LABEL[q.flag] || q.flag}</td><td>{q.tableName}</td><td><small>{q.recordCode}</small></td><td>{q.detail}</td></tr>)}</tbody>
-        </table></div>
-        {d.items.length >= 300 && <p className="note">Chỉ hiển thị 300 dòng đầu; lọc theo loại để xem các dòng còn lại.</p>}
-      </section>
-    )}</Async>
+    <Async res={res}>{(d) => {
+      const total = d.byFlag.reduce((a, f) => a + f.count, 0);
+      const cur = d.byFlag.find((f) => f.flag === flag);
+      return (
+        <section className="card pad">
+          <h2>Chất lượng dữ liệu (CSDL Darwin Core)</h2>
+          <p className="note">Các cờ do người lập CSDL ghi nhận. Mỗi loại có đề xuất xử lý; bấm "Xử lý theo đề xuất" để ghi nhận đã xử lý. Việc này không sửa dữ liệu gốc; muốn sửa thật thì sửa ở file gốc rồi nạp lại.</p>
+          {err && <p className="err" role="alert">{err}</p>}
+          <div className="qa-layout">
+            <aside className="qa-side" aria-label="Lọc theo loại cờ">
+              <div className="seg">
+                <button type="button" className={status === 'open' ? 'on' : ''} onClick={() => { setStatus('open'); setFlag(''); }}>Chưa xử lý ({fmtNum(d.openCount)})</button>
+                <button type="button" className={status === 'done' ? 'on' : ''} onClick={() => { setStatus('done'); setFlag(''); }}>Đã xử lý ({fmtNum(d.doneCount)})</button>
+              </div>
+              <ul className="qa-flags">
+                <li><button type="button" className={flag === '' ? 'on' : ''} onClick={() => setFlag('')}><span>Tất cả</span><b>{fmtNum(total)}</b></button></li>
+                {d.byFlag.map((f) => <li key={f.flag}><button type="button" className={flag === f.flag ? 'on' : ''} onClick={() => setFlag(f.flag)}><span>{QA_LABEL[f.flag] || f.flag}</span><b>{fmtNum(f.count)}</b></button></li>)}
+              </ul>
+            </aside>
+            <div className="qa-main">
+              {status === 'open' && cur && (
+                <div className="qa-advice">
+                  <div><b>Đề xuất:</b> {cur.action}</div>
+                  <button type="button" className="btn sm" onClick={() => resolve({ flag: cur.flag }, cur.count, QA_LABEL[cur.flag] || cur.flag)}>Xử lý cả nhóm ({fmtNum(cur.count)})</button>
+                </div>
+              )}
+              {d.items.length === 0 ? <Empty>{status === 'open' ? 'Không còn cờ nào cần xử lý.' : 'Chưa có cờ nào được xử lý.'}</Empty> : (
+                <ul className="qa-list">
+                  {d.items.map((q) => (
+                    <li key={q.id}>
+                      <div className="qa-top"><b>{QA_LABEL[q.flag] || q.flag}</b><small>{q.tableName} · {q.recordCode}</small></div>
+                      <p>{q.detail}</p>
+                      <div className="qa-bot">
+                        <span className="muted">{status === 'done' ? `Đã xử lý: ${q.resolution || ''}` : `Đề xuất: ${q.action}`}</span>
+                        {q.tableName === 'occurrence' && <Link className="btn sm alt" to={`/quan-tri?tab=data&q=${encodeURIComponent(q.recordCode)}`}>Mở bản ghi</Link>}
+                        {status === 'open'
+                          ? <button type="button" className="btn sm" onClick={() => run(() => api('/admin/qa/resolve', { method: 'POST', body: { ids: [q.id] } }))}>Xử lý theo đề xuất</button>
+                          : <button type="button" className="btn sm alt" onClick={() => run(() => api('/admin/qa/reopen', { method: 'POST', body: { ids: [q.id] } }))}>Mở lại</button>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {d.items.length >= 300 && <p className="note">Chỉ hiển thị 300 dòng đầu; lọc theo loại để xem các dòng còn lại.</p>}
+            </div>
+          </div>
+        </section>
+      );
+    }}</Async>
   );
 }
 

@@ -609,8 +609,13 @@ model QaFlag {
   recordCode String
   flag       String
   detail     String @db.Text
+  /// Đã xử lý theo đề xuất (null = chưa xử lý)
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolution   String?   @db.Text
 
   @@index([flag])
+  @@index([resolvedAt])
 }
 
 /// Ảnh người gửi đính kèm ghi nhận (đã chuẩn hoá WebP, bỏ EXIF/GPS).

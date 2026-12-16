@@ -276,8 +276,11 @@ async function main() {
       const data = { title: clean(r.title), authors: nz(r.author), year: Number.isFinite(parseInt(r.year)) ? parseInt(r.year) : null, publisher: nz(r.publisher), link: nz(r.link), fileType: nz(r.file_type) };
       await prisma.reference.upsert({ where: { code: r.referenceID }, update: data, create: { code: r.referenceID, ...data } });
     }
-    await prisma.qaFlag.deleteMany({});
-    await prisma.qaFlag.createMany({ data: qa.map((q) => ({ tableName: clean(q.table), recordCode: clean(q.record_id), flag: clean(q.flag), detail: clean(q.detail) })) });
+    // Giữ lại các cờ đã xử lý (theo bảng + mã bản ghi + loại cờ); chỉ làm mới các cờ chưa xử lý.
+    const kept = await prisma.qaFlag.findMany({ where: { resolvedAt: { not: null } }, select: { tableName: true, recordCode: true, flag: true } });
+    const keptKeys = new Set(kept.map((k) => `${k.tableName}|${k.recordCode}|${k.flag}`));
+    await prisma.qaFlag.deleteMany({ where: { resolvedAt: null } });
+    await prisma.qaFlag.createMany({ data: qa.map((q) => ({ tableName: clean(q.table), recordCode: clean(q.record_id), flag: clean(q.flag), detail: clean(q.detail) })).filter((q) => !keptKeys.has(`${q.tableName}|${q.recordCode}|${q.flag}`)) });
   }
   log('Tài liệu có tiêu đề:', refRows.length, '· cờ chất lượng:', qa.length);
 

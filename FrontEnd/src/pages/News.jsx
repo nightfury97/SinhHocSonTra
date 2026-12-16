@@ -4,12 +4,17 @@ import { Async, Empty, PageHead } from '../ui.jsx';
 import { fmtDate } from '../taxa.js';
 import { mediaUrl } from '../api.js';
 import { Markdown } from '../markdown.jsx';
+import { useAuth } from '../auth.jsx';
+import { PostsTab } from './Manage.jsx';
 
 export function NewsList() {
   const res = useApi('/posts');
+  const { user } = useAuth();
+  const writer = ['ADMIN', 'RANGER', 'EDITOR', 'EXPERT'].includes(user?.role);
   return (
     <>
       <PageHead title="Tin tức và Hoạt động" lead="Tin bài về đa dạng sinh học, khảo sát và hoạt động bảo tồn ở bán đảo Sơn Trà." />
+      {writer && <details className="card pad news-write"><summary>Viết bài (bài đăng là hiển thị ngay)</summary><PostsTab user={user} /></details>}
       <Async res={res}>{(list) => list.length === 0 ? <Empty>Chưa có tin bài nào được đăng.</Empty> : (
         <div className="grid2">{list.map((p) => (
           <article key={p.id} className="card news-card">

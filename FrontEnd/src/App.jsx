@@ -11,6 +11,7 @@ import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
 import Admin from './pages/Admin.jsx';
 import LoginPage from './pages/Login.jsx';
+import AccountPage from './pages/Account.jsx';
 import { isStaff, USER_ROLE } from './taxa.js';
 import { SearchProvider, useSearch } from './search.jsx';
 import { Ico } from './ui.jsx';
@@ -89,9 +90,10 @@ function Nav() {
           </label>
         )}
         {user ? (
-          <button type="button" className="linklike" onClick={logout} title={user.email}>
-            Đăng xuất ({user.name})
-          </button>
+          <>
+            <NavLink to="/tai-khoan" title={user.email}>{user.name}</NavLink>
+            <button type="button" className="linklike" onClick={logout}>Đăng xuất</button>
+          </>
         ) : (
           <NavLink to="/dang-nhap">Đăng nhập</NavLink>
         )}
@@ -184,6 +186,7 @@ export default function App() {
             <Route path="/quan-ly" element={<Manage />} />
             <Route path="/quan-tri" element={<Admin />} />
             <Route path="/dang-nhap" element={<LoginPage />} />
+            <Route path="/tai-khoan" element={<AccountPage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />
             <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
           </Routes>

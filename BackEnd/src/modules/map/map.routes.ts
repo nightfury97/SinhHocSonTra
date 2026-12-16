@@ -66,6 +66,7 @@ router.get(
       },
       select: {
         id: true,
+        externalId: true,
         lat: true,
         lng: true,
         area: true,

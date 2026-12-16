@@ -56,6 +56,17 @@ export default function DataPanel() {
               <h2>Các họ nhiều loài nhất</h2>
               <BarList rows={c.topFamilies.map((f) => ({ label: f.family, value: f.count }))} />
             </section>
+            <Async res={env}>{(list) => list.length > 0 && (
+              <section className="card pad">
+                <h2>Giám sát môi trường</h2>
+                <ul className="env-list">{list.map((s) => (
+                  <li key={s.id}>
+                    <div><b>{s.name}</b><small>{{ WATER: 'Nước', AIR: 'Không khí', SOIL: 'Đất' }[s.type] || s.type} · {s.metric}</small></div>
+                    <span className="env-score" title={`${s.score} điểm`}><b>{s.score}</b><small>{LEVEL[s.level] || s.level}</small></span>
+                  </li>
+                ))}</ul>
+              </section>
+            )}</Async>
           </div>
         </>
       )}</Async>
@@ -72,19 +83,6 @@ export default function DataPanel() {
       </section>
       <Phenology />
       <SourcesSection />
-      <Async res={env}>{(list) => list.length > 0 && (
-        <section className="card pad">
-          <h2>Giám sát môi trường</h2>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Trạm</th><th>Loại</th><th>Chỉ số</th><th>Đánh giá</th></tr></thead>
-              <tbody>{list.map((s) => (
-                <tr key={s.id}><td>{s.name}</td><td>{{ WATER: 'Nước', AIR: 'Không khí', SOIL: 'Đất' }[s.type] || s.type}</td><td>{s.metric}</td><td>{LEVEL[s.level] || s.level} ({s.rating} điểm)</td></tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      )}</Async>
     </>
   );
 }

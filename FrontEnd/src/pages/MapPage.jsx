@@ -42,7 +42,7 @@ function parseXY(t) {
 }
 const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
-function popupNode(p) {
+function popupNode(p, canEdit) {
   const d = document.createElement('div');
   d.className = 'pop-card';
   if (p.thumbUrl) { const i = document.createElement('img'); i.src = mediaUrl(p.thumbUrl); i.alt = ''; d.append(i); }
@@ -53,7 +53,9 @@ function popupNode(p) {
   d.append(m);
   const extra = [p.recordedBy ? `Người ghi: ${p.recordedBy}` : '', p.source ? `Nguồn: ${String(p.source).split(' – ')[0]}` : '', p.unc ? `Sai số vị trí ±${p.unc} m` : ''].filter(Boolean);
   if (extra.length) { const x = document.createElement('small'); x.textContent = extra.join(' · '); x.style.display = 'block'; d.append(x); }
+  if (p.code) { const c = document.createElement('small'); c.style.display = 'block'; c.textContent = `Mã bản ghi: ${p.code}`; d.append(c); }
   const a = document.createElement('a'); a.href = `#/loai/${p.speciesId}`; a.textContent = 'Xem loài →'; d.append(a);
+  if (canEdit && p.code) { const ed = document.createElement('a'); ed.href = `#/quan-tri?tab=data&q=${encodeURIComponent(p.code)}`; ed.textContent = 'Sửa bản ghi'; ed.style.marginLeft = '12px'; d.append(ed); }
   return d;
 }
 function featureNode(f) {
@@ -69,6 +71,8 @@ function featureNode(f) {
 export default function MapPage({ tour = false }) {
   const LAYERS = tour ? TOUR_LAYERS : OBS_LAYERS;
   const { user } = useAuth();
+  const canEditRef = useRef(false);
+  canEditRef.current = user?.role === 'ADMIN';
   const [sp, setSp] = useSearchParams();
   const group = sp.get('group') || '';
   const speciesId = sp.get('species') || '';
@@ -142,7 +146,7 @@ export default function MapPage({ tour = false }) {
         new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setLngLat(f.geometry.coordinates).setDOMContent(box).addTo(m);
       });
       m.on('click', 'obs-pt', (e) => {
-        new maplibregl.Popup({ offset: 8, maxWidth: '240px' }).setLngLat(e.features[0].geometry.coordinates).setDOMContent(popupNode(e.features[0].properties)).addTo(m);
+        new maplibregl.Popup({ offset: 8, maxWidth: '240px' }).setLngLat(e.features[0].geometry.coordinates).setDOMContent(popupNode(e.features[0].properties, canEditRef.current)).addTo(m);
       });
       for (const id of ['obs-cluster', 'obs-pt']) {
         m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer'; });
@@ -159,7 +163,7 @@ export default function MapPage({ tour = false }) {
     if (!m || !ready || !points) return;
     const features = points.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
-      properties: { id: p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt, dateLabel: p.dateLabel, recordedBy: p.recordedBy, coordSource: p.coordSource, unc: p.coordUncertaintyM, source: p.dataset?.name },
+      properties: { id: p.id, code: p.externalId || p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt, dateLabel: p.dateLabel, recordedBy: p.recordedBy, coordSource: p.coordSource, unc: p.coordUncertaintyM, source: p.dataset?.name },
     }));
     m.getSource('obs').setData({ type: 'FeatureCollection', features });
   }, [points, ready]);

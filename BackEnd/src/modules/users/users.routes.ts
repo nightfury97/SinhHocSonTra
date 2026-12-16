@@ -56,6 +56,23 @@ router.post(
   })
 );
 
+/** ADMIN sửa tên, email của tài khoản. */
+router.patch(
+  '/:id',
+  authenticate,
+  authorize('ADMIN'),
+  validateBody(z.object({ name: z.string().trim().min(1).max(120).optional(), email: z.string().trim().toLowerCase().email().optional() })),
+  asyncHandler(async (req, res) => {
+    const { name, email } = req.body as { name?: string; email?: string };
+    const cur = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!cur) throw ApiError.notFound('Không tìm thấy tài khoản');
+    if (email && email !== cur.email.toLowerCase() && (await prisma.user.findUnique({ where: { email } }))) throw ApiError.conflict('Email đã được dùng cho tài khoản khác');
+    const user = await prisma.user.update({ where: { id: cur.id }, data: { ...(name ? { name } : {}), ...(email ? { email } : {}) }, select: userSelect });
+    await prisma.auditLog.create({ data: { userId: req.user!.id, action: 'user.edit', detail: cur.id } }).catch(() => undefined);
+    res.json(withRoles(user));
+  })
+);
+
 router.patch(
   '/:id/role',
   authenticate,
