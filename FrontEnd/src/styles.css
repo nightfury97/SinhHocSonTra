@@ -359,3 +359,8 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 .mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
 .form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}
+/* Ảnh trong ô luôn cùng khung 4:3, ảnh phủ kín (cắt), không phụ thuộc kích thước gốc. */
+.sp-img{position:relative;overflow:hidden;aspect-ratio:4/3;width:100%}
+.sp-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
+.sp-th{position:relative;flex:none}.sp-th img{position:absolute;inset:0}
+.grid>.sp-card{height:100%}.sp-card .sp-body{flex:1;align-content:start}
