@@ -364,4 +364,9 @@ button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:
 p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 /* Nhãn ngắn (chip, huy hiệu, tab, nút, chú giải) không bị bẻ giữa cụm từ. */
 .chip,.badge,.fchip,.gtabs button,.tabs button,.legend li,.seg button,.qk b{white-space:nowrap}
+/* Ảnh trong ô luôn cùng khung 4:3, ảnh phủ kín (cắt), không phụ thuộc kích thước gốc. */
+.sp-img{position:relative;overflow:hidden;aspect-ratio:4/3;width:100%}
+.sp-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
+.sp-th{position:relative;flex:none}.sp-th img{position:absolute;inset:0}
+.grid>.sp-card{height:100%}.sp-card .sp-body{flex:1;align-content:start}
 .tab-groups{display:flex;flex-wrap:wrap;gap:6px 28px;border-bottom:1px solid var(--line);margin-bottom:6px}.tab-group{display:grid;gap:2px}.tab-group>small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-left:14px}.tab-group .tabs{border-bottom:0;margin:0}
