@@ -425,3 +425,15 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .feed li>.obs-act .btn{width:auto;min-width:84px}
 .feed li>form.obs-edit{flex:1 1 100%;width:100%;order:10;margin-top:6px}
 .rec-code code{word-break:break-all}
+
+/* Danh lục: bộ lọc một cột bên trái, danh sách ảnh bên phải */
+.list-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.lside{position:sticky;top:76px;display:grid;gap:14px;max-height:calc(100vh - 100px);overflow:auto;padding:2px}
+.lside .lbar-top{display:grid;gap:10px}.lside .lsearch,.lside .lsort,.lside .lsort select{width:100%}
+.lside .gtabs{display:grid;gap:2px;overflow:visible;flex-wrap:nowrap}
+.lside .gtabs button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;border-radius:10px;text-align:left;white-space:nowrap}
+.lside .gtabs button small{margin-left:auto}
+.lmain{min-width:0}.rbar .rbar-view{margin-left:auto}
+@media(max-width:900px){.list-layout{grid-template-columns:minmax(0,1fr)}.lside{position:static;max-height:none}.lside .gtabs{display:flex;overflow-x:auto}.lside .gtabs button{width:auto}}
+.lside{min-width:0;overflow-x:hidden}.lside>*,.lside .lbar-top>*{min-width:0;max-width:100%;box-sizing:border-box}
+.lside .lsearch{flex:none}.lside .gtabs button{white-space:normal;overflow:hidden}.lside .gtabs button small{flex:none}
