@@ -20,7 +20,11 @@ export function LoginForm({ onDone }) {
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { onDone?.(await login(f.email, f.password)); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    try {
+      // Phải gọi login trước: `onDone?.(await login())` sẽ bỏ qua cả lệnh đăng nhập khi không có onDone (trang Gửi ghi nhận).
+      const u = await login(f.email, f.password);
+      onDone?.(u);
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return (
     <form className="card pad form narrow" onSubmit={submit}>
@@ -41,9 +45,9 @@ export function RoleChooser({ onChosen }) {
   const [err, setErr] = useState('');
   const pick = async (role) => {
     setErr('');
-    if (role === user.role) return onChosen?.();
+    if (role === user.role) return onChosen?.(user);
     setBusy(role);
-    try { await switchRole(role); onChosen?.(); } catch (x) { setErr(x.message); } finally { setBusy(''); }
+    try { onChosen?.(await switchRole(role)); } catch (x) { setErr(x.message); } finally { setBusy(''); }
   };
   return (
     <section className="card pad narrow">
@@ -67,13 +71,13 @@ export default function LoginPage() {
   const { user, ready } = useAuth();
   const nav = useNavigate();
   const [choosing, setChoosing] = useState(false);
-  const home = () => nav('/', { replace: true });
+  const home = (u) => nav(u?.role === 'ADMIN' ? '/quan-tri' : '/', { replace: true });
   if (!ready) return null;
   return (
     <>
       <PageHead title="Đăng nhập" lead="Dành cho cán bộ và cộng tác viên." />
       {!user ? (
-        <LoginForm onDone={(u) => (u.roles.length > 1 ? setChoosing(true) : home())} />
+        <LoginForm onDone={(u) => (u.roles.length > 1 ? setChoosing(true) : home(u))} />
       ) : choosing || user.roles.length > 1 ? (
         <RoleChooser onChosen={home} />
       ) : (

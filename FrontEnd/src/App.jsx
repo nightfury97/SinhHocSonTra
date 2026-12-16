@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { NavLink, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
 import SpeciesList from './pages/SpeciesList.jsx';
@@ -10,6 +10,7 @@ import Contribute from './pages/Contribute.jsx';
 import Visit from './pages/Visit.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
+import Admin from './pages/Admin.jsx';
 import LoginPage from './pages/Login.jsx';
 import { isStaff, USER_ROLE } from './taxa.js';
 import { SearchProvider, useSearch } from './search.jsx';
@@ -79,6 +80,7 @@ function Nav() {
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
       {isStaff(user) && <NavLink to="/quan-ly">Quản lý</NavLink>}
+      {user?.role === 'ADMIN' && <NavLink to="/quan-tri" className="admin-link">Quản trị</NavLink>}
       <span className="navend">
         {user?.roles?.length > 1 && (
           <label className="rolesel">
@@ -127,11 +129,30 @@ function useEmbedHeight() {
   }, [loc.pathname]);
 }
 
+/** Vừa đăng nhập (hoặc đổi vai trò) thành quản trị → tự chuyển tới trang quản trị.
+ *  Không chuyển khi chỉ tải lại trang, và để màn "Chọn vai trò" tự quyết định cho tài khoản nhiều vai trò. */
+function AdminRedirect() {
+  const { user, ready } = useAuth();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const prev = useRef(undefined);
+  useEffect(() => {
+    if (!ready) return;
+    const role = user?.role ?? null;
+    if (prev.current === undefined) { prev.current = role; return; }
+    const was = prev.current;
+    prev.current = role;
+    if (role === 'ADMIN' && was !== 'ADMIN' && !(user.roles?.length > 1 && loc.pathname === '/dang-nhap')) nav('/quan-tri', { replace: true });
+  }, [user, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export default function App() {
   useEmbedHeight();
   return (
     <AuthProvider>
      <SearchProvider>
+      <AdminRedirect />
       <div className={`app ${EMBED ? 'embed' : ''}`}>
         {!EMBED && (
           <header className="site-head">
@@ -160,6 +181,7 @@ export default function App() {
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
             <Route path="/quan-ly" element={<Manage />} />
+            <Route path="/quan-tri" element={<Admin />} />
             <Route path="/dang-nhap" element={<LoginPage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />
             <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
