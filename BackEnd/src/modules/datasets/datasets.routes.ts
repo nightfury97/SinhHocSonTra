@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
+import { WEB_DATASET_CODE } from './webDataset';
 import { asyncHandler } from '../../middleware/asyncHandler';
 import { authenticate, authorize } from '../../middleware/auth';
 import { ApiError } from '../../utils/ApiError';
@@ -287,8 +288,9 @@ router.delete(
   authenticate,
   authorize('ADMIN'),
   asyncHandler(async (req, res) => {
-    const ds = await prisma.dataset.findUnique({ where: { id: req.params.id }, select: { status: true } });
+    const ds = await prisma.dataset.findUnique({ where: { id: req.params.id }, select: { status: true, code: true } });
     if (!ds) throw ApiError.notFound('Dataset not found');
+    if (ds.code === WEB_DATASET_CODE) throw ApiError.badRequest('Đây là bộ dữ liệu hệ thống (đóng góp từ website), không xoá hoặc lưu trữ được.');
     // Bộ đã công bố không xoá hẳn: chuyển sang lưu trữ (ẩn khỏi khách, khôi phục được). Muốn xoá hẳn thì xoá lần nữa khi đã lưu trữ.
     if (ds.status === 'PUBLISHED' || ds.status === 'PENDING') {
       await prisma.dataset.update({ where: { id: req.params.id }, data: { status: 'ARCHIVED' } });

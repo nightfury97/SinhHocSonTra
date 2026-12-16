@@ -173,15 +173,23 @@ function ObsAdmin() {
   const [status, setStatus] = useState(sp.get('q') ? '' : 'PENDING');
   const [q, setQ] = useState(sp.get('q') || '');
   const [qq, setQq] = useState(sp.get('q') || '');
+  const [ds, setDs] = useState(sp.get('ds') || '');
+  const dsList = useApi('/datasets');
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const [msg, run] = useRunner(reload);
-  const res = useApi('/observations', { status: status || undefined, q: qq || undefined, page, pageSize: 15, v });
+  const res = useApi('/observations', { status: status || undefined, q: qq || undefined, datasetId: ds || undefined, page, pageSize: 15, v });
   return (
     <section className="card pad">
       <h2>Quản lý ghi nhận</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); setQq(q.trim()); setPage(1); }}>
         <label className="lsearch" style={{ maxWidth: 360 }}><span className="sr">Tìm bản ghi</span><input type="search" placeholder="Tìm theo mã bản ghi, loài, địa điểm, người ghi…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="lsort"><span className="sr">Lọc theo bộ dữ liệu</span>
+          <select value={ds} onChange={(e) => { setDs(e.target.value); setPage(1); }}>
+            <option value="">Tất cả bộ dữ liệu</option>
+            {(dsList.data || []).filter((d) => d.status !== 'ARCHIVED').map((d) => <option key={d.id} value={d.id}>{d.name} ({fmtNum(d._count.observations)})</option>)}
+          </select>
+        </label>
         <button className="btn sm">Tìm</button>
       </form>
       <div className="row">{[['', 'Tất cả'], ['PENDING', 'Chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['REJECTED', 'Từ chối']].map(([k, l]) => <button key={k} type="button" className={`chip${status === k ? ' on' : ''}`} onClick={() => { setStatus(k); setPage(1); }}>{l}</button>)}</div>
@@ -195,7 +203,7 @@ function ObsAdmin() {
                 <div style={{ flex: 1, minWidth: 220 }}>
                   <b>{o.species?.name}</b> <small><i>{o.species?.scientificName}</i></small>
                   <span className="rec-code">Mã bản ghi: <code>{o.externalId || o.id}</code></span>
-                  <span>{o.place} · {fmtDate(o.observedAt)}{o.count ? ` · ${o.count} cá thể` : ''} · {BASIS[o.basisOfRecord]} · {o.observer?.name || o.dataset?.name || 'nhập từ bộ dữ liệu'}</span>
+                  <span>{o.place} · {fmtDate(o.observedAt)}{o.count ? ` · ${o.count} cá thể` : ''} · {BASIS[o.basisOfRecord]} · {o.dataset?.name ? `${o.dataset.name}${o.observer?.name ? ` · ${o.observer.name}` : ''}` : (o.observer?.name || 'nhập từ bộ dữ liệu')}</span>
                   {o.note && <span>Ghi chú: {o.note}</span>}
                   {o.photos?.length > 0 && <span className="mine-ph">{o.photos.map((p) => <a key={p.id} href={mediaUrl(p.url)} target="_blank" rel="noopener noreferrer"><img src={mediaUrl(p.thumbUrl)} alt="Ảnh ghi nhận" loading="lazy" /></a>)}</span>}
                 </div>
@@ -239,7 +247,7 @@ function DatasetAdmin() {
               <td>{fmtNum(d._count.observations + d._count.surveys)}</td>
               <td><div className="obs-act">
                 {d.status === 'ARCHIVED' && <button type="button" className="btn sm" onClick={() => run(() => api(`/datasets/${d.id}/restore`, { method: 'POST' }), 'Đã khôi phục.')}>Khôi phục</button>}
-                <button type="button" className="btn sm danger" onClick={() => window.confirm(d.status === 'ARCHIVED' ? `Xoá HẲN bộ “${d.name}” và các ghi nhận của nó? Không hoàn tác được.` : `Chuyển bộ “${d.name}” sang lưu trữ?`) && run(() => api(`/datasets/${d.id}`, { method: 'DELETE' }), 'Đã xử lý.')}>{d.status === 'ARCHIVED' ? 'Xoá hẳn' : 'Lưu trữ'}</button>
+                {d.code !== 'WEB-CONTRIBUTION' && <button type="button" className="btn sm danger" onClick={() => window.confirm(d.status === 'ARCHIVED' ? `Xoá HẲN bộ “${d.name}” và các ghi nhận của nó? Không hoàn tác được.` : `Chuyển bộ “${d.name}” sang lưu trữ?`) && run(() => api(`/datasets/${d.id}`, { method: 'DELETE' }), 'Đã xử lý.')}>{d.status === 'ARCHIVED' ? 'Xoá hẳn' : 'Lưu trữ'}</button>}
               </div></td>
             </tr>
           ))}</tbody>
