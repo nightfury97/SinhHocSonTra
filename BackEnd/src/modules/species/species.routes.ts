@@ -36,6 +36,9 @@ const speciesSchema = z.object({
   protectionLevel: z.number().int().min(1).max(3).optional(),
   protectionReason: z.string().nullish(),
   published: z.boolean().optional(),
+  flowerMonths: z.string().regex(/^(1[0-2]|[1-9])(,(1[0-2]|[1-9]))*$/).nullish(),
+  fruitMonths: z.string().regex(/^(1[0-2]|[1-9])(,(1[0-2]|[1-9]))*$/).nullish(),
+  bestMonths: z.string().regex(/^(1[0-2]|[1-9])(,(1[0-2]|[1-9]))*$/).nullish(),
 });
 
 const isStaff = (u?: { role: string }) => !!u && (u.role === 'ADMIN' || u.role === 'RANGER' || u.role === 'EDITOR' || u.role === 'EXPERT');
@@ -45,7 +48,7 @@ router.get(
   '/',
   optionalAuthenticate,
   asyncHandler(async (req, res) => {
-    const { group, status, featured, q, family, taxonClass, redBook, recordStatus, profile } = req.query as Record<string, string | undefined>;
+    const { group, status, featured, q, family, taxonClass, redBook, tt27, recordStatus, profile } = req.query as Record<string, string | undefined>;
 
     const species = await prisma.species.findMany({
       where: {
@@ -56,6 +59,7 @@ router.get(
         taxonClass: taxonClass || undefined,
         published: isStaff(req.user) ? undefined : true,
         redBook: redBook === 'any' ? { not: null } : redBook || undefined,
+        tt27: tt27 === 'any' ? { not: null } : tt27 || undefined,
         recordStatus: parseEnumParam(recordStatus, RECORD_STATUSES, 'recordStatus'),
         // Loài đã có tên Việt (tức đã có hồ sơ) hay mới chỉ có tên khoa học từ danh lục GBIF.
         ...(profile === 'yes' ? { recordStatus: { not: 'GBIF' as const } } : {}),

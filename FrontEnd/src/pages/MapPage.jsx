@@ -24,7 +24,9 @@ const ALL_LAYERS = [
   { id: 'diem-ran', label: 'Điểm rạn san hô', on: false, kind: 'circle', color: '#e07a6d' },
   { id: 'dia-danh', label: 'Địa danh', on: false, kind: 'circle', color: '#6b7c8e' },
 ];
-const LAYERS = ALL_LAYERS.filter((l) => l.verified);
+const OBS_LAYERS = ALL_LAYERS.filter((l) => l.verified);
+// Bản đồ tham quan: tuyến, điểm tham quan và ranh giới (không vẽ điểm ghi nhận loài).
+const TOUR_LAYERS = ALL_LAYERS.filter((l) => ['ranh-gioi-kbt', 'tuyen-tham-quan', 'diem-tham-quan', 'khu-ngam-loai', 'dia-danh'].includes(l.id)).map((l) => ({ ...l, on: ['ranh-gioi-kbt', 'tuyen-tham-quan', 'diem-tham-quan'].includes(l.id), label: l.label.replace(' (minh hoạ)', '') }));
 const OPACITY_PROP = { line: 'line-opacity', fill: 'fill-opacity', circle: 'circle-opacity' };
 const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
@@ -81,7 +83,8 @@ function featureNode(f) {
   return d;
 }
 
-export default function MapPage() {
+export default function MapPage({ tour = false }) {
+  const LAYERS = tour ? TOUR_LAYERS : OBS_LAYERS;
   const { user } = useAuth();
   const [sp, setSp] = useSearchParams();
   const group = sp.get('group') || '';
@@ -89,7 +92,7 @@ export default function MapPage() {
   const year = sp.get('year') || '';
   const res = useApi('/map/observations', { group, speciesId, year });
   const years = useMemo(() => Array.from({ length: new Date().getFullYear() - 2004 }, (_, i) => new Date().getFullYear() - i), []);
-  const points = res.data?.points;
+  const points = tour ? undefined : res.data?.points;
   // Nhóm / loài thật sự có điểm ghi nhận (không phụ thuộc bộ lọc đang chọn) — để bộ lọc, chú giải và ô tìm chỉ nêu những gì có trên bản đồ.
   const all = useApi('/map/observations');
   const present = useMemo(() => {
@@ -257,8 +260,8 @@ export default function MapPage() {
 
   return (
     <>
-      <PageHead title="Bản đồ ghi nhận" lead="Các điểm ghi nhận loài đã được xác thực trên bán đảo Sơn Trà." />
-      <div className="filters card pad">
+      <PageHead title={tour ? 'Bản đồ tham quan Sơn Trà' : 'Bản đồ ghi nhận'} lead={tour ? 'Tuyến tham quan, điểm dừng chân và các địa danh trên bán đảo. Bấm vào điểm để xem thông tin; vị trí mang tính tham khảo.' : 'Các điểm ghi nhận loài đã được xác thực trên bán đảo Sơn Trà.'} />
+      {!tour && <div className="filters card pad">
         <label>Nhóm
           <select value={group} onChange={(e) => set('group', e.target.value)}>
             <option value="">Tất cả</option>
@@ -283,8 +286,8 @@ export default function MapPage() {
         </form>
         {speciesId && <button type="button" className="btn alt" onClick={() => set('species', '')}>Bỏ lọc theo loài</button>}
         <span className="muted" aria-live="polite">{res.loading ? 'Đang tải…' : `${(points?.length ?? 0).toLocaleString('vi-VN')} điểm`}</span>
-      </div>
-      {res.error && <ErrorBox error={res.error} />}
+      </div>}
+      {!tour && res.error && <ErrorBox error={res.error} />}
       {mapErr && <ErrorBox error={new Error('Không khởi tạo được bản đồ (trình duyệt không hỗ trợ WebGL).')} />}
       <div className={`map-wrap ${fs ? 'fs' : ''}`} ref={wrap}>
         <div className="map-tools" style={{ marginBottom: 8 }}>
@@ -319,7 +322,7 @@ export default function MapPage() {
           </div>
           <p className="note">Lớp có chữ "minh hoạ" chưa phải ranh giới chính thức, đang chờ Hạt Kiểm lâm xác nhận. Đường bờ, đường giao thông: © OpenStreetMap contributors.</p>
         </section>}
-        <section className="card pad">
+        {!tour && <section className="card pad">
           <h2>Chú giải</h2>
           <ul className="legend">{shownGroups.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
           {withheld?.total > 0 && (
@@ -329,7 +332,7 @@ export default function MapPage() {
               {' '}{user ? <>Cán bộ cần xem có thể <Link to="/loai?redBook=any">gửi đề nghị theo từng loài</Link>.</> : <>Cán bộ có tài khoản <Link to="/gui-ghi-nhan">đăng nhập</Link> để gửi đề nghị xem.</>}
             </p>
           )}
-        </section>
+        </section>}
       </div>
     </>
   );

@@ -4,10 +4,10 @@ import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { Async, Columns, StatusBadge, SpeciesCard, Ico } from '../ui.jsx';
-import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, isStaff, fmtWhen } from '../taxa.js';
+import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, STATUS, isStaff, fmtWhen } from '../taxa.js';
 import { SpeciesRecords } from './Records.jsx';
 
-const EDIT_FIELDS = ['name', 'enName', 'synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote', 'populationLabel'];
+const EDIT_FIELDS = ['name', 'enName', 'synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote', 'populationLabel', 'flowerMonths', 'fruitMonths', 'bestMonths'];
 const LONG = new Set(['synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote']);
 
 function CopyLink() {
@@ -28,6 +28,39 @@ function Related({ s }) {
     <section className="related">
       <div className="sec-head"><h2>Loài cùng họ {s.family}</h2></div>
       <div className="grid four">{pick.map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
+    </section>
+  );
+}
+
+const MON = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+const monthsOf = (v) => new Set((v || '').split(',').map(Number).filter((n) => n >= 1 && n <= 12));
+
+/** Ba cột tình trạng bảo tồn: Sách Đỏ VN 2024 · Thông tư 27/2025/TT-BNNMT · IUCN 2026. */
+function ConservationPanel({ s }) {
+  const iucn = s.status && s.status !== 'NE' ? s.status : null;
+  return (
+    <section>
+      <h2>Tình trạng bảo tồn</h2>
+      <div className="cons-panel">
+        <div><h4>Sách Đỏ Việt Nam 2024</h4>{s.redBook ? <span className={`badge ${['CR', 'EN'].includes(s.redBook) ? 'st-red' : 'st-orange'}`}>{s.redBook} · {STATUS[s.redBook]?.label}</span> : <span className="none">Không thuộc</span>}{s.redBookText && <p>{s.redBookText}</p>}</div>
+        <div><h4>Thông tư 27/2025/TT-BNNMT</h4>{s.tt27 ? <span className="badge st-orange">Nhóm {s.tt27}</span> : <span className="none">Không thuộc</span>}</div>
+        <div><h4>IUCN 2026</h4>{iucn ? <StatusBadge status={iucn} /> : <span className="none">Chưa đánh giá</span>}{s.iucnText && iucn && <p>{s.iucnText}</p>}</div>
+      </div>
+    </section>
+  );
+}
+
+/** Mùa vụ sinh học: tháng ra hoa, ra quả, dễ gặp loài (chỉ hiện khi đã có dữ liệu). */
+function Phenology({ s }) {
+  const f = monthsOf(s.flowerMonths), q = monthsOf(s.fruitMonths), b = monthsOf(s.bestMonths);
+  if (!f.size && !q.size && !b.size) return null;
+  return (
+    <section>
+      <h2>Mùa vụ sinh học</h2>
+      <div className="phen" role="img" aria-label="Các tháng ra hoa, ra quả, dễ gặp loài">
+        {MON.map((m, i) => <span key={m} className={f.has(i + 1) ? 'f' : q.has(i + 1) ? 'q' : b.has(i + 1) ? 'b' : ''}>{m}</span>)}
+      </div>
+      <p className="note">{f.size > 0 && <><i className="dotf" />Ra hoa: tháng {[...f].join(', ')}. </>}{q.size > 0 && <><i className="dotq" />Ra quả: tháng {[...q].join(', ')}. </>}{b.size > 0 && <><i className="dotb" />Dễ gặp, dễ quan sát: tháng {[...b].join(', ')}.</>}</p>
     </section>
   );
 }
@@ -148,10 +181,6 @@ export default function SpeciesDetail() {
               {s.populationLabel && <p className="pop">Quần thể: <b>{s.populationLabel}</b></p>}
               {tax.length > 0 && <dl className="tax">{tax.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
               <dl className="kv">
-                {s.iucnText && <><dt>IUCN</dt><dd>{s.iucnText}</dd></>}
-                {s.redBookText && <><dt>Sách Đỏ VN</dt><dd>{s.redBookText}</dd></>}
-                {s.decree85 && <><dt>Thông tư 85/2025</dt><dd>{s.decree85}</dd></>}
-                {s.tt27 && <><dt>Thông tư 27/2025</dt><dd>{s.tt27}</dd></>}
                 {s.fisheries && <><dt>Thuỷ sản nguy cấp</dt><dd>{s.fisheries}</dd></>}
                 {s.lifeForm && <><dt>Dạng sống (mã)</dt><dd>{s.lifeForm}</dd></>}
                 {s.useValue && <><dt>Giá trị sử dụng (mã)</dt><dd>{s.useValue}</dd></>}
@@ -171,6 +200,8 @@ export default function SpeciesDetail() {
           {!s.inDwc && <p className="notice">Loài này chưa có trong CSDL Darwin Core Sơn Trà (nguồn dữ liệu đáng tin duy nhất của phần mềm), thông tin chỉ mang tính tham khảo.</p>}
           {s.inDwc && s.taxonRank && s.taxonRank !== 'species' && <p className="notice">Mẫu mới định danh đến mức {{ genus: 'chi', kingdom: 'giới', subfamily: 'phân họ', class: 'lớp' }[s.taxonRank] || s.taxonRank}, chưa đến loài.</p>}
           {noProfile && <p className="notice profile-gap">Loài này mới có tên khoa học trong danh lục (lấy từ GBIF), chưa có hồ sơ biên tập. {isStaff(user) ? 'Bạn có thể đề xuất bổ sung hồ sơ.' : ''}</p>}
+          <ConservationPanel s={s} />
+          <Phenology s={s} />
           <Section title="Mô tả">{s.description}</Section>
           <Section title="Đặc điểm nhận dạng">{s.identification}</Section>
           <Section title="Sinh thái, tập tính">{s.ecology}</Section>

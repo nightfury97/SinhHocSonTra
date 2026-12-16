@@ -15,6 +15,7 @@ import { CONSERVATION_STATUSES } from '../../utils/enums';
  * Không sửa được qua phiếu: mức bảo vệ toạ độ (chỉ Kiểm lâm/Quản trị đổi trực tiếp, có ghi nhật ký).
  */
 const text = (max = 20000) => z.string().trim().max(max).nullable();
+const months = z.string().trim().regex(/^(1[0-2]|[1-9])(,(1[0-2]|[1-9]))*$/, 'Nhập các tháng 1–12, cách nhau dấu phẩy (vd 3,4,5)').max(40).nullable();
 const FIELDS = {
   name: z.string().trim().min(1).max(191),
   enName: text(191),
@@ -29,10 +30,14 @@ const FIELDS = {
   populationLabel: text(191),
   status: z.enum(CONSERVATION_STATUSES),
   iucnText: text(191),
-  redBook: z.enum(['CR', 'EN', 'VU']).nullable(),
+  redBook: z.enum(['CR', 'EN', 'VU', 'NT']).nullable(),
   redBookText: text(191),
   decree85: text(191),
   fisheries: text(191),
+  tt27: text(191),
+  flowerMonths: months,
+  fruitMonths: months,
+  bestMonths: months,
   cites: z.enum(['I', 'II', 'III']).nullable(),
   threats: z.array(z.string().trim().min(1).max(300)).max(30),
 } as const;

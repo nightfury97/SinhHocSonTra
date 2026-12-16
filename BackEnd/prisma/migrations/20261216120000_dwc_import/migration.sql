@@ -122,3 +122,14 @@ ALTER TABLE `Measurement` ADD CONSTRAINT `Measurement_eventId_fkey` FOREIGN KEY 
 -- AlterTable
 ALTER TABLE `Observation` MODIFY `observedAt` DATETIME(3) NULL DEFAULT CURRENT_TIMESTAMP(3);
 
+
+-- AlterTable
+ALTER TABLE `Reference` ADD COLUMN `fileBytes` INTEGER NULL,
+    ADD COLUMN `fileKey` VARCHAR(191) NULL,
+    ADD COLUMN `fileName` VARCHAR(191) NULL;
+
+-- AlterTable
+ALTER TABLE `Species` ADD COLUMN `bestMonths` VARCHAR(40) NULL,
+    ADD COLUMN `flowerMonths` VARCHAR(40) NULL,
+    ADD COLUMN `fruitMonths` VARCHAR(40) NULL;
+

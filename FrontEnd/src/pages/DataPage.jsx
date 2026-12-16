@@ -5,6 +5,27 @@ import { GROUPS, STATUS } from '../taxa.js';
 import { SourcesSection } from './Records.jsx';
 
 const MONTHS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+
+/** Lịch mùa vụ sinh học: số loài ra hoa, ra quả, dễ ghi nhận theo tháng (theo đặc điểm sinh học của loài, không theo thời gian điều tra). */
+function Phenology() {
+  const res = useApi('/dashboard/phenology');
+  return (
+    <Async res={res}>{(d) => (
+      <section className="card pad">
+        <h2>Lịch mùa vụ sinh học của loài</h2>
+        {d.speciesWithData === 0 ? (
+          <p className="note">Chưa có dữ liệu mùa vụ. Mục này tính theo đặc điểm sinh học của loài (tháng ra hoa, ra quả, tháng dễ gặp), do chuyên gia nhập vào hồ sơ từng loài; không tính theo thời gian điều tra.</p>
+        ) : (
+          <>
+            <p className="note">Theo đặc điểm sinh học của {d.speciesWithData} loài đã có dữ liệu mùa vụ (không phải thời gian điều tra).</p>
+            <Columns cols={d.months.map((m) => ({ label: MONTHS[m.month - 1], parts: [{ key: 'f', value: m.flower, color: '#d9668a' }, { key: 'q', value: m.fruit, color: '#e0a526' }, { key: 'b', value: m.best, color: '#4a9a5c' }] }))} />
+            <ul className="legend"><li><i style={{ background: '#d9668a' }} />Ra hoa</li><li><i style={{ background: '#e0a526' }} />Ra quả</li><li><i style={{ background: '#4a9a5c' }} />Dễ gặp, dễ quan sát</li></ul>
+          </>
+        )}
+      </section>
+    )}</Async>
+  );
+}
 const STATUS_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD', 'NE', 'HERITAGE'];
 const LEVEL = { GOOD: 'Tốt', GOOD_2: 'Khá tốt', FAIR: 'Trung bình', POOR: 'Kém' };
 
@@ -28,11 +49,7 @@ export default function DataPage() {
               }))} />
             </section>
             <section className="card pad">
-              <h2>Ghi nhận theo tháng</h2>
-              <Columns cols={MONTHS.map((l, i) => ({ label: l, parts: [{ key: 'm', value: c.observationsByMonth.find((m) => m.month === i + 1)?.count || 0, color: 'var(--blue)' }] }))} />
-            </section>
-            <section className="card pad">
-              <h2>Số loài theo mức bảo tồn</h2>
+              <h2>Số loài theo mức IUCN</h2>
               <BarList rows={[...c.speciesByStatus].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)).map((s) => ({ label: s.status === 'HERITAGE' ? 'Cây di sản' : `${s.status} · ${STATUS[s.status]?.label || ''}`, value: s.count, color: STATUS[s.status]?.threatened ? 'var(--red)' : undefined }))} />
             </section>
             <section className="card pad">
@@ -53,6 +70,7 @@ export default function DataPage() {
           </table></div>
         )}</Async>
       </section>
+      <Phenology />
       <SourcesSection />
       <Async res={env}>{(list) => list.length > 0 && (
         <section className="card pad">

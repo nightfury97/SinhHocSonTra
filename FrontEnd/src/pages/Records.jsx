@@ -100,8 +100,9 @@ export function SourcesSection() {
       <Async res={refs}>{(list) => (list.length > 0 ? (
         <section className="card pad">
           <h2>Tài liệu tham khảo ({list.length})</h2>
+          <p className="note">{list.filter((r) => r.hasFile).length > 0 ? `${list.filter((r) => r.hasFile).length}/${list.length} tài liệu có thể tải về.` : 'Tệp tài liệu gốc đang được bổ sung.'}</p>
           <ul className="refs">{list.map((r) => (
-            <li key={r.id}>{r.authors ? `${r.authors}. ` : ''}{r.year ? `(${r.year}). ` : ''}<b>{r.title}</b>{r.publisher ? `. ${r.publisher}` : ''}{r.link && /^https?:\/\//.test(r.link) ? <> · <a href={r.link} target="_blank" rel="noopener noreferrer">Liên kết</a></> : ''}</li>
+            <li key={r.id}>{r.authors ? `${r.authors}. ` : ''}{r.year ? `(${r.year}). ` : ''}<b>{r.title}</b>{r.publisher ? `. ${r.publisher}` : ''}{r.hasFile && <> · <a className="dl" href={mediaUrl(`/api/dwc/references/${r.id}/file`)} download>Tải tài liệu</a></>}{r.link && /^https?:\/\//.test(r.link) ? <> · <a href={r.link} target="_blank" rel="noopener noreferrer">Liên kết</a></> : ''}</li>
           ))}</ul>
         </section>
       ) : <Empty>Chưa có tài liệu.</Empty>)}</Async>

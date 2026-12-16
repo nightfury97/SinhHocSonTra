@@ -13,8 +13,15 @@ export default function Visit() {
     <>
       <PageHead title="Tham quan Sơn Trà" lead="Các điểm dừng, tuyến tham quan và nơi có thể ngắm loài. Vị trí các khu ngắm loài là minh hoạ, đang chờ Hạt Kiểm lâm xác nhận." />
       <div className="notice">Tham quan có trách nhiệm: không cho thú hoang ăn, không đến quá gần, không xả rác, đi đúng tuyến. Thấy hành vi săn bắt, bẫy, phá rừng hãy báo ngay cho đơn vị quản lý.</div>
+      <section className="card pad tourmap-cta">
+        <div>
+          <h2>Bản đồ tham quan Sơn Trà</h2>
+          <p>Xem tuyến tham quan, điểm dừng chân và địa danh trên bản đồ; chuyển sang ảnh vệ tinh, đo khoảng cách.</p>
+        </div>
+        <Link className="btn" to="/ban-do-tham-quan">Mở bản đồ tham quan</Link>
+      </section>
       <section>
-        <div className="sec-head"><h2>Điểm tham quan</h2><Link to="/ban-do">Xem trên bản đồ →</Link></div>
+        <div className="sec-head"><h2>Điểm tham quan</h2><Link to="/ban-do-tham-quan">Xem trên bản đồ →</Link></div>
         <Async res={stops}>{(fc) => (
           <div className="grid2">
             {[...fc.features].sort((a, b) => Number(a.properties.stt) - Number(b.properties.stt)).map((f) => (

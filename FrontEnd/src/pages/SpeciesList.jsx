@@ -22,6 +22,7 @@ export default function SpeciesList() {
   const group = sp.get('group') || '';
   const status = sp.get('status') || '';
   const redBook = sp.get('redBook') || '';
+  const tt27 = sp.get('tt27') || '';
   const profile = sp.get('profile') || '';
   const sort = SORTS[sp.get('sort')] ? sp.get('sort') : 'rec';
   const view = sp.get('view') === 'list' ? 'list' : 'grid';
@@ -43,7 +44,7 @@ export default function SpeciesList() {
   });
   useEffect(() => { setDraft(q); }, [q]);
 
-  const res = useApi('/species', { q, group, status, redBook, profile });
+  const res = useApi('/species', { q, group, status, redBook, tt27, profile });
   const counts = useApi('/map/filters');
   const gcount = Object.fromEntries((counts.data || []).map((f) => [f.group, f.count]));
   const sorted = useMemo(() => [...(res.data || [])].sort(SORTS[sort][1]), [res.data, sort]);
@@ -61,11 +62,12 @@ export default function SpeciesList() {
 
   const chips = [
     q && ['q', `“${q}”`],
-    status && ['status', STATUS[status]?.label || status],
-    redBook && ['redBook', redBook === 'any' ? 'Có trong Sách Đỏ' : `Sách Đỏ ${redBook}`],
+    status && ['status', `IUCN 2026: ${STATUS[status]?.label || status}`],
+    redBook && ['redBook', redBook === 'any' ? 'Có trong Sách Đỏ VN 2024' : `Sách Đỏ VN 2024: ${redBook}`],
+    tt27 && ['tt27', tt27 === 'any' ? 'Có trong TT 27/2025' : `TT 27/2025: ${tt27}`],
     profile && ['profile', 'Đã có hồ sơ'],
   ].filter(Boolean);
-  const advCount = [status, redBook, profile].filter(Boolean).length;
+  const advCount = [status, redBook, tt27, profile].filter(Boolean).length;
   const clearAll = () => { const n = new URLSearchParams(); if (sp.get('view')) n.set('view', sp.get('view')); if (sp.get('sort')) n.set('sort', sp.get('sort')); setSp(n, { replace: true }); setLimit(PAGE); };
 
   return (
@@ -102,17 +104,26 @@ export default function SpeciesList() {
         <details className="adv" open={advCount > 0}>
           <summary>Bộ lọc nâng cao{advCount > 0 && <b>{advCount}</b>}</summary>
           <div className="adv-in">
-            <label>Mức bảo tồn
-              <select value={status} onChange={(e) => set('status', e.target.value)}>
-                <option value="">Tất cả</option>
-                {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{k === 'HERITAGE' ? v.label : `${k} — ${v.label}`}</option>)}
-              </select>
-            </label>
-            <label>Sách Đỏ Việt Nam
+            <label>Sách Đỏ Việt Nam 2024
               <select value={redBook} onChange={(e) => set('redBook', e.target.value)}>
                 <option value="">Tất cả</option>
                 <option value="any">Có tên trong Sách Đỏ</option>
-                {['CR', 'EN', 'VU'].map((k) => <option key={k} value={k}>{k}</option>)}
+                {['CR', 'EN', 'VU', 'NT'].map((k) => <option key={k} value={k}>{k} — {STATUS[k].label}</option>)}
+              </select>
+            </label>
+            <label>Thông tư 27/2025/TT-BNNMT
+              <select value={tt27} onChange={(e) => set('tt27', e.target.value)}>
+                <option value="">Tất cả</option>
+                <option value="any">Có trong danh mục</option>
+                <option value="IB">Nhóm IB</option>
+                <option value="IIA">Nhóm IIA</option>
+                <option value="IIB">Nhóm IIB</option>
+              </select>
+            </label>
+            <label>IUCN 2026
+              <select value={status} onChange={(e) => set('status', e.target.value)}>
+                <option value="">Tất cả</option>
+                {Object.entries(STATUS).filter(([k]) => k !== 'HERITAGE').map(([k, v]) => <option key={k} value={k}>{k} — {v.label}</option>)}
               </select>
             </label>
             <label>Hồ sơ
