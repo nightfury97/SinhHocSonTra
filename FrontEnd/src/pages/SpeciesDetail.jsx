@@ -3,11 +3,33 @@ import { Link, useParams } from 'react-router-dom';
 import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
-import { Async, Columns, StatusBadge } from '../ui.jsx';
+import { Async, Columns, StatusBadge, SpeciesCard, Ico } from '../ui.jsx';
 import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, isStaff } from '../taxa.js';
 
 const EDIT_FIELDS = ['name', 'enName', 'synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote', 'populationLabel'];
 const LONG = new Set(['synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote']);
+
+function CopyLink() {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setDone(true); setTimeout(() => setDone(false), 2000); } catch { window.prompt('Sao chép liên kết:', window.location.href); }
+  };
+  return <button type="button" className="btn alt" onClick={copy}><Ico n="link" size={16} /> {done ? 'Đã sao chép' : 'Sao chép liên kết'}</button>;
+}
+
+/** Gợi ý khám phá tiếp: các loài cùng họ (ưu tiên có ảnh), nếu ít thì thêm loài cùng chi/nhóm. */
+function Related({ s }) {
+  const all = useApi('/species');
+  const list = (all.data || []).filter((x) => x.id !== s.id && ((s.family && x.family === s.family) || (s.genus && x.genus === s.genus)));
+  const pick = list.sort((a, b) => !!b.primaryImage - !!a.primaryImage).slice(0, 4);
+  if (!pick.length) return null;
+  return (
+    <section className="related">
+      <div className="sec-head"><h2>Loài cùng họ {s.family}</h2></div>
+      <div className="grid four">{pick.map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
+    </section>
+  );
+}
 
 function Section({ title, children }) {
   return children ? <section><h2>{title}</h2><p className="prose">{children}</p></section> : null;
@@ -134,6 +156,7 @@ export default function SpeciesDetail() {
                 {(s._count?.observations ?? 0) > 0
                   ? <Link className="btn alt" to={`/ban-do?species=${s.id}`}>Xem nơi ghi nhận ({s._count.observations})</Link>
                   : <span className="muted">Chưa có điểm ghi nhận công khai trên bản đồ.</span>}
+                <CopyLink />
                 {user && s.protectionLevel === 2 && <CoordRequest s={s} />}
                 {isStaff(user) && <button type="button" className="btn alt" onClick={() => setPropose((v) => !v)}>Đề xuất sửa hồ sơ</button>}
               </div>
@@ -156,6 +179,7 @@ export default function SpeciesDetail() {
               <Columns cols={s.populationRecords.map((r) => ({ label: String(r.year), parts: [{ key: 'v', value: r.value, color: 'var(--blue)' }] }))} />
             </section>
           )}
+          <Related s={s} />
           {s.recordSource && <p className="note">Nguồn ghi nhận: {s.recordSource}</p>}
         </article>
       );
