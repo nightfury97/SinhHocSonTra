@@ -31,9 +31,16 @@ const NAV = [
 function Nav() {
   const { user, logout, switchRole } = useAuth();
   const [err, setErr] = useState('');
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => { setOpen(false); }, [loc.pathname]);
   const change = (e) => { setErr(''); switchRole(e.target.value).catch((x) => setErr(x.message)); };
   return (
-    <nav className="nav" aria-label="Điều hướng chính">
+    <div className="navbar">
+    <button type="button" className="nav-toggle" aria-expanded={open} aria-controls="nav-main" onClick={() => setOpen((v) => !v)}>
+      <span aria-hidden="true">{open ? '✕' : '☰'}</span> {open ? 'Đóng menu' : (NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)))?.[1] || 'Menu')}
+    </button>
+    <nav className={`nav ${open ? 'open' : ''}`} id="nav-main" aria-label="Điều hướng chính">
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
@@ -56,6 +63,7 @@ function Nav() {
         )}
       </span>
     </nav>
+    </div>
   );
 }
 
@@ -77,6 +85,9 @@ function useEmbedHeight() {
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
+    const cur = NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)));
+    const page = cur ? cur[1] : loc.pathname === '/dang-nhap' ? 'Đăng nhập' : loc.pathname === '/quan-ly' ? 'Quản lý' : '';
+    document.title = page && page !== 'Trang chủ' ? `${page} · Đa dạng sinh học Sơn Trà` : 'Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến';
     window.scrollTo(0, 0);
     if (IN_FRAME) window.parent.postMessage({ type: 'sontra-bio:navigate' }, '*');
   }, [loc.pathname]);

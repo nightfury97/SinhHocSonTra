@@ -30,7 +30,7 @@ export default function SpeciesList() {
     <>
       <PageHead title="Danh lục loài" lead="Các loài động vật, thực vật đã ghi nhận ở bán đảo Sơn Trà." />
       <form className="filters card pad" onSubmit={(e) => { e.preventDefault(); set('q', draft.trim()); }} role="search">
-        <label>Tìm kiếm
+        <label className="wide">Tìm kiếm
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Tên Việt hoặc tên khoa học" />
         </label>
         <label>Nhóm
@@ -58,7 +58,7 @@ export default function SpeciesList() {
             <option value="yes">Đã có hồ sơ</option>
           </select>
         </label>
-        <button className="btn" type="submit">Lọc</button>
+        <button className="btn" type="submit">Tìm / lọc</button>
       </form>
       <Async res={res}>{() => (
         total === 0 ? <Empty>Không có loài phù hợp.</Empty> : (

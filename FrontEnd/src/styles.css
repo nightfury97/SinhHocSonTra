@@ -1,6 +1,6 @@
 /* Dịu màu để ghép vào trang sontra.danang.gov.vn: xanh da trời của thanh menu cổng (#4f94d4), nền trắng, chữ xám xanh.
    --btn dùng cho chữ trắng trên nền xanh (đủ tương phản AA); --sky là nền nhạt của các khối. */
-:root{--blue:#3f86c8;--btn:#3a78b8;--blue2:#79b4e8;--deep:#2f6ea8;--red:#c8574f;--orange:#d9703a;--ink:#2f4153;--mute:#667a8d;--line:#dde9f4;--bg:#fff;--sky:#eef5fc;--card:#fff;--r:6px}
+:root{--blue:#3f86c8;--btn:#3a78b8;--blue2:#79b4e8;--deep:#2f6ea8;--red:#c8574f;--orange:#d9703a;--ink:#2f4153;--mute:#5a6e81;--line:#dde9f4;--bg:#fff;--sky:#eef5fc;--card:#fff;--r:6px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font:16px/1.55 Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
@@ -8,7 +8,7 @@ body{margin:0;font:16px/1.55 Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;
 body:has(.app.embed){background:transparent}
 a{color:var(--btn)}a:hover{color:var(--deep)}
 h1,h2,h3{line-height:1.25;margin:0 0 .5em;color:var(--deep)}
-h1{font-size:clamp(1.6rem,3.2vw,2.3rem)}h2{font-size:1.3rem}h3{font-size:1.05rem}
+h1{font-size:clamp(1.6rem,3.2vw,2.3rem);text-wrap:balance}h2{font-size:1.3rem}h3{font-size:1.05rem}
 img{max-width:100%}
 :focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
 .wrap{max-width:1170px;margin:0 auto;padding:0 15px}
@@ -22,7 +22,7 @@ main.wrap{padding-top:20px;padding-bottom:40px;display:grid;gap:22px;align-conte
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--deep)}
 .brand small{display:block;color:var(--mute);font-weight:500;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
 .brand b{font-size:clamp(1rem,2.4vw,1.35rem);text-transform:uppercase}
-.menubar{background:var(--blue)}
+.menubar{background:var(--btn)}
 .menubar.sub{background:var(--sky);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 .nav{display:flex;flex-wrap:wrap;gap:0}
 .nav a,.nav .linklike{color:#fff;text-decoration:none;padding:12px 16px;font-weight:500;font:inherit;font-weight:500;background:none;border:0;cursor:pointer}
@@ -154,3 +154,26 @@ input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #c3d5e6;bor
 .profile-gap{font-size:14px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .hits{position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;box-shadow:0 6px 18px #2f6ea826}.hits button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;font:inherit;cursor:pointer;border-radius:4px}.hits button:hover:not(:disabled){background:var(--sky)}
+
+/* ---- rà soát UI/UX ---- */
+.navbar .nav-toggle{display:none}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.filters label.wide{flex:2 1 260px}
+.steps{margin:.4em 0 1em;padding-left:1.3em}.steps li{margin:.5em 0}
+.filters input,.filters select{min-width:0;width:100%}
+@media (max-width:900px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .navbar .nav-toggle{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;background:none;border:0;color:#fff;font:inherit;font-weight:500;cursor:pointer;min-height:48px}
+  .sub .navbar .nav-toggle{color:var(--deep)}
+  .navbar .nav{display:none}
+  .navbar .nav.open{display:flex;flex-direction:column;padding-bottom:8px}
+  .nav a,.nav .linklike{padding:12px 4px}
+  .navend{margin-left:0;border-top:1px solid #ffffff40;margin-top:4px;padding-top:4px;flex-wrap:wrap}
+}
+@media (max-width:640px){
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .filters>label.wide,.filters>.search-map,.filters>button.btn,.filters>.muted{grid-column:1/-1}
+  .two{grid-template-columns:1fr}
+  .stats b{font-size:1.6rem}
+  .map{height:70vh;min-height:320px}
+}
