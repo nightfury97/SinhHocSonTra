@@ -348,7 +348,7 @@ export function StoryEnd() {
         <div className="cta rv">
           <Tilt as={Link} to="/loai" className="cta-i card" max={9}><Ico n="list" size={26} /><b>Tra cứu danh lục loài</b><span>Hàng trăm loài đã ghi nhận</span></Tilt>
           <Tilt as={Link} to="/ban-do" className="cta-i card" max={9}><Ico n="map" size={26} /><b>Bản đồ ghi nhận</b><span>Nơi các loài được thấy</span></Tilt>
-          <Tilt as={Link} to="/tham-quan" className="cta-i card" max={9}><Ico n="compass" size={26} /><b>Tham quan có trách nhiệm</b><span>Điểm dừng, tuyến, lưu ý</span></Tilt>
+          <Tilt as={Link} to="/ban-do-tham-quan" className="cta-i card" max={9}><Ico n="compass" size={26} /><b>Bản đồ tham quan</b><span>Điểm dừng, tuyến, lưu ý</span></Tilt>
           <Tilt as={Link} to="/gui-ghi-nhan" className="cta-i card" max={9}><Ico n="plus" size={26} /><b>Gửi ghi nhận</b><span>Đóng góp quan sát của bạn</span></Tilt>
         </div>
         <details className="card pad rv src"><summary>Nguồn tham khảo</summary>

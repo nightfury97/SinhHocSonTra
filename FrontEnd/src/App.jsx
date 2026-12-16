@@ -8,7 +8,6 @@ const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~8
 import DataPage from './pages/DataPage.jsx';
 import Library from './pages/Library.jsx';
 import Contribute from './pages/Contribute.jsx';
-import Visit from './pages/Visit.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
 import Admin from './pages/Admin.jsx';
@@ -26,7 +25,6 @@ const NAV = [
   ['/', 'Trang chủ', true],
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
-  ['/tham-quan', 'Tham quan'],
   ['/tin-tuc', 'Tin tức'],
   ['/tai-lieu', 'Tài liệu'],
   ['/so-lieu', 'Dữ liệu mở'],
@@ -181,7 +179,7 @@ export default function App() {
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
             <Route path="/so-lieu" element={<DataPage />} />
             <Route path="/tai-lieu" element={<Library />} />
-            <Route path="/tham-quan" element={<Visit />} />
+            <Route path="/tham-quan" element={<Navigate to="/" replace />} />
             <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />

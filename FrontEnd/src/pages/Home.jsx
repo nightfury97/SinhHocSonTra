@@ -4,6 +4,7 @@ import { useApi } from '../useApi.js';
 import { mediaUrl } from '../api.js';
 import { Async, StatusBadge, Ico } from '../ui.jsx';
 import { useSearch } from '../search.jsx';
+import VisitSection from './Visit.jsx';
 import { GROUPS, GROUP, fmtDate, fmtNum } from '../taxa.js';
 
 // Phần giới thiệu bán đảo (ảnh, hiệu ứng) tải riêng sau phần số liệu để trang chủ hiện nhanh.
@@ -12,14 +13,14 @@ const StoryNature = lazy(() => import('./About.jsx').then((m) => ({ default: m.S
 const StoryEnd = lazy(() => import('./About.jsx').then((m) => ({ default: m.StoryEnd })));
 const Later = ({ children }) => <Suspense fallback={<div className="state">Đang tải…</div>}>{children}</Suspense>;
 
-const TOC = [['tong-quan', 'Tổng quan'], ['lich-su', 'Lịch sử'], ['vai-tro', 'Vai trò'], ['da-dang', 'Đa dạng sinh học'], ['bien', 'Ven biển'], ['nguy-co', 'Mối đe doạ']];
+const TOC = [['tong-quan', 'Tổng quan'], ['lich-su', 'Lịch sử'], ['vai-tro', 'Vai trò'], ['da-dang', 'Đa dạng sinh học'], ['bien', 'Ven biển'], ['tham-quan', 'Tham quan'], ['nguy-co', 'Mối đe doạ']];
 const REDUCED = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
 
 const QUICK = [
   ['/loai', 'list', 'Tra cứu loài', 'Danh lục hơn 800 loài, lọc theo nhóm và mức bảo tồn'],
   ['/ban-do', 'map', 'Bản đồ ghi nhận', 'Xem nơi các loài đã được ghi nhận'],
-  ['/tham-quan', 'compass', 'Đi tham quan', 'Điểm dừng, tuyến và lưu ý cho du khách'],
+  ['#tham-quan', 'compass', 'Đi tham quan', 'Điểm dừng, tuyến và lưu ý cho du khách'],
   ['/gui-ghi-nhan', 'plus', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn cho khoa học'],
 ];
 
@@ -79,9 +80,11 @@ export default function Home() {
       </section>
 
       <nav className="quick" aria-label="Truy cập nhanh">
-        {QUICK.map(([to, ico, t, d]) => (
+        {QUICK.map(([to, ico, t, d]) => (to.startsWith('#') ? (
+          <button key={to} type="button" className="card qk" onClick={() => goTo(to.slice(1))}><span className="qk-ic"><Ico n={ico} size={26} /></span><b>{t}</b><small>{d}</small></button>
+        ) : (
           <Link key={to} to={to} className="card qk"><span className="qk-ic"><Ico n={ico} size={26} /></span><b>{t}</b><small>{d}</small></Link>
-        ))}
+        )))}
       </nav>
 
       <section className="stats" aria-label="Số liệu chính">
@@ -116,6 +119,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <VisitSection />
 
       <div className="g2">
         <section className="card pad">
