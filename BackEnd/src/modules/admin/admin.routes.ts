@@ -8,6 +8,19 @@ import { cacheStats, clearResponseCache } from '../../middleware/responseCache';
 const router = Router();
 router.use(authenticate, authorize('ADMIN'));
 
+/** Cờ chất lượng dữ liệu của CSDL Darwin Core: số lượng theo loại và danh sách (lọc theo ?flag=). */
+router.get(
+  '/qa',
+  asyncHandler(async (req, res) => {
+    const flag = typeof req.query.flag === 'string' ? req.query.flag : undefined;
+    const [byFlag, items] = await Promise.all([
+      prisma.qaFlag.groupBy({ by: ['flag'], _count: { _all: true }, orderBy: { _count: { flag: 'desc' } } }),
+      prisma.qaFlag.findMany({ where: { flag }, take: 300, orderBy: [{ flag: 'asc' }, { recordCode: 'asc' }] }),
+    ]);
+    res.json({ byFlag: byFlag.map((f) => ({ flag: f.flag, count: f._count._all })), items });
+  })
+);
+
 /** Số liệu tổng quan cho trang quản trị: việc đang chờ, tài khoản, dữ liệu, tình trạng hệ thống. */
 router.get(
   '/overview',

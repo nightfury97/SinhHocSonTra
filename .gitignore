@@ -62,3 +62,6 @@ backups/
 
 # Tệp chứa mật khẩu tài khoản mẫu — không đưa lên Git
 tai-khoan-mau.txt
+
+# CSDL Darwin Core (dữ liệu chưa công bố, ~1 GB): không đưa vào Git
+File Data/CSDL_DarwinCore_SonTra/

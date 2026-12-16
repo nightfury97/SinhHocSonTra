@@ -2,6 +2,7 @@ import { useApi } from '../useApi.js';
 import { mediaUrl } from '../api.js';
 import { Async, BarList, Columns, PageHead } from '../ui.jsx';
 import { GROUPS, STATUS } from '../taxa.js';
+import { SourcesSection } from './Records.jsx';
 
 const MONTHS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
 const STATUS_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD', 'NE', 'HERITAGE'];
@@ -52,6 +53,7 @@ export default function DataPage() {
           </table></div>
         )}</Async>
       </section>
+      <SourcesSection />
       <Async res={env}>{(list) => list.length > 0 && (
         <section className="card pad">
           <h2>Giám sát môi trường</h2>

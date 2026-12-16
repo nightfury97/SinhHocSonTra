@@ -83,7 +83,8 @@ router.get(
       },
     });
     if (!species || (!species.published && !isStaff(req.user))) throw ApiError.notFound('Species not found');
-    res.json({ ...species, images: species.images.map(serializeImage) });
+    const mapped = await prisma.observation.count({ where: { speciesId: species.id, status: 'APPROVED', lat: { not: null }, OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' } }] } });
+    res.json({ ...species, images: species.images.map(serializeImage), mappedRecords: mapped });
   })
 );
 

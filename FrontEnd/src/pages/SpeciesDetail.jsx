@@ -4,7 +4,8 @@ import { api, mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
 import { Async, Columns, StatusBadge, SpeciesCard, Ico } from '../ui.jsx';
-import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, isStaff } from '../taxa.js';
+import { FIELD_LABEL, GROUP, RECORD, ROLE_TAG, isStaff, fmtWhen } from '../taxa.js';
+import { SpeciesRecords } from './Records.jsx';
 
 const EDIT_FIELDS = ['name', 'enName', 'synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote', 'populationLabel'];
 const LONG = new Set(['synonyms', 'description', 'habitat', 'identification', 'ecology', 'uses', 'visitNote']);
@@ -121,7 +122,7 @@ export default function SpeciesDetail() {
               <div className="g-main" style={{ '--c': GROUP[s.group]?.color }}>
                 {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <span aria-hidden="true">{s.tag}</span>}
               </div>
-              {cur && (cur.caption || cur.credit) && <p className="cap">{cur.caption} {cur.credit && <small>© {cur.credit}{cur.license ? ` · ${cur.license}` : ''}</small>}</p>}
+              {cur && (cur.caption || cur.credit) && <p className="cap">{cur.caption} {cur.credit && <small>Ảnh: {cur.credit}{cur.takenAt ? ` · ${fmtWhen({ observedAt: cur.takenAt })}` : ''}{cur.license ? ` · ${cur.license}` : ''}</small>}</p>}
               {imgs.length > 1 && (
                 <div className="thumbs">
                   {imgs.map((im, i) => (
@@ -150,12 +151,15 @@ export default function SpeciesDetail() {
                 {s.iucnText && <><dt>IUCN</dt><dd>{s.iucnText}</dd></>}
                 {s.redBookText && <><dt>Sách Đỏ VN</dt><dd>{s.redBookText}</dd></>}
                 {s.decree85 && <><dt>Thông tư 85/2025</dt><dd>{s.decree85}</dd></>}
+                {s.tt27 && <><dt>Thông tư 27/2025</dt><dd>{s.tt27}</dd></>}
                 {s.fisheries && <><dt>Thuỷ sản nguy cấp</dt><dd>{s.fisheries}</dd></>}
+                {s.lifeForm && <><dt>Dạng sống (mã)</dt><dd>{s.lifeForm}</dd></>}
+                {s.useValue && <><dt>Giá trị sử dụng (mã)</dt><dd>{s.useValue}</dd></>}
               </dl>
               <div className="act" style={{ marginTop: 12 }}>
-                {(s._count?.observations ?? 0) > 0
-                  ? <Link className="btn alt" to={`/ban-do?species=${s.id}`}>Xem nơi ghi nhận ({s._count.observations})</Link>
-                  : <span className="muted">Chưa có điểm ghi nhận công khai trên bản đồ.</span>}
+                {(s.mappedRecords ?? 0) > 0
+                  ? <Link className="btn alt" to={`/ban-do?species=${s.id}`}>Xem nơi ghi nhận ({s.mappedRecords})</Link>
+                  : <span className="muted">{(s._count?.observations ?? 0) > 0 ? `${s._count.observations} ghi nhận chưa có toạ độ thực nên không hiện trên bản đồ.` : 'Chưa có điểm ghi nhận công khai trên bản đồ.'}</span>}
                 <CopyLink />
                 {user && s.protectionLevel === 2 && <CoordRequest s={s} />}
                 {isStaff(user) && <button type="button" className="btn alt" onClick={() => setPropose((v) => !v)}>Đề xuất sửa hồ sơ</button>}
@@ -164,6 +168,8 @@ export default function SpeciesDetail() {
             </div>
           </div>
           {propose && <ProposeForm s={s} onClose={() => setPropose(false)} />}
+          {!s.inDwc && <p className="notice">Loài này chưa có trong CSDL Darwin Core Sơn Trà (nguồn dữ liệu đáng tin duy nhất của phần mềm), thông tin chỉ mang tính tham khảo.</p>}
+          {s.inDwc && s.taxonRank && s.taxonRank !== 'species' && <p className="notice">Mẫu mới định danh đến mức {{ genus: 'chi', kingdom: 'giới', subfamily: 'phân họ', class: 'lớp' }[s.taxonRank] || s.taxonRank}, chưa đến loài.</p>}
           {noProfile && <p className="notice profile-gap">Loài này mới có tên khoa học trong danh lục (lấy từ GBIF), chưa có hồ sơ biên tập. {isStaff(user) ? 'Bạn có thể đề xuất bổ sung hồ sơ.' : ''}</p>}
           <Section title="Mô tả">{s.description}</Section>
           <Section title="Đặc điểm nhận dạng">{s.identification}</Section>
@@ -179,6 +185,8 @@ export default function SpeciesDetail() {
               <Columns cols={s.populationRecords.map((r) => ({ label: String(r.year), parts: [{ key: 'v', value: r.value, color: 'var(--blue)' }] }))} />
             </section>
           )}
+          <SpeciesRecords speciesId={s.id} />
+          {Array.isArray(s.dwcSources) && s.dwcSources.length > 0 && <p className="note">Có trong: {s.dwcSources.join('; ')}.</p>}
           <Related s={s} />
           {s.recordSource && <p className="note">Nguồn ghi nhận: {s.recordSource}</p>}
         </article>

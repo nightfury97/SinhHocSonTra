@@ -184,6 +184,18 @@ model Species {
   dataSource       String?
   published        Boolean      @default(true)
 
+  // ── Theo CSDL Darwin Core Sơn Trà (nguồn dữ liệu đáng tin duy nhất) ──
+  dwcTaxonId  String? @unique
+  /// true: loài có trong CSDL Darwin Core; false: loài từ nguồn khác (GBIF, gói bàn giao) chưa được CSDL xác nhận.
+  inDwc       Boolean @default(false)
+  taxonRank   String  @default("species")
+  lifeForm    String?
+  useValue    String?
+  /// Hạng theo Thông tư 27/2025 (IB, IIA, IIB...).
+  tt27        String?
+  /// Tên các danh lục/nguồn có loài này.
+  dwcSources  Json    @default("[]")
+
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   coordGrants       CoordGrant[]
@@ -215,7 +227,14 @@ model SpeciesImage {
   uploadedById String?
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+  /// Mã ảnh trong CSDL Darwin Core (mediaID) và bản ghi ảnh này làm bằng chứng.
+  mediaCode     String?      @unique
+  observationId String?
+  observation   Observation? @relation(fields: [observationId], references: [id], onDelete: SetNull)
+  takenAt       DateTime?
+  camera        String?
 
+  @@index([observationId])
   @@unique([speciesId, sourceHash])
   @@index([speciesId, sortOrder])
 }
@@ -274,15 +293,32 @@ model Observation {
   lat           Float?
   lng           Float?
   status        ObservationStatus @default(PENDING)
-  observedAt    DateTime          @default(now())
+  observedAt    DateTime?         @default(now())
   reviewedById  String?
   reviewedBy    User?             @relation("ReviewerObservations", fields: [reviewedById], references: [id])
   reviewedAt    DateTime?
   createdAt     DateTime          @default(now())
   mapPin        MapPin?
 
+  // ── Theo CSDL Darwin Core ──
+  eventId           String?
+  event             SurveyEvent?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  recordedBy        String?
+  habitat           String?
+  /// Nhãn thời gian gốc (vd "2012-03/2012-12", "2021"), khi ngày đầy đủ không rõ.
+  dateLabel         String?
+  /// GPS_field, converted_UTM49N, converted_VN2000_assumed, EXIF_GPS (bản ghi không có toạ độ thật thì lat/lng để trống).
+  coordSource       String?
+  coordUncertaintyM Int?
+  /// Loài CR/EN hoặc nhóm IB: ghi nhận nhạy cảm.
+  sensitive         Boolean       @default(false)
+  sourceRef         String?
+  measurements      Measurement[]
+  images            SpeciesImage[]
+
   @@index([speciesId, observedAt])
   @@index([datasetId])
+  @@index([eventId])
 }
 
 /// Một bộ dữ liệu đã nhập (file CSV/Excel) — dùng để truy nguồn và xoá/nhập lại cả lô.
@@ -305,6 +341,7 @@ model Dataset {
   reviewedAt   DateTime?
   observations Observation[]
   surveys      TransectSurvey[]
+  events       SurveyEvent[]
 }
 
 /// Tuyến khảo sát cố định (line transect).
@@ -451,4 +488,69 @@ model Post {
   updatedAt    DateTime   @updatedAt
 
   @@index([status, publishedAt])
+}
+
+/// Dự án, đợt khảo sát, tuyến, ô tiêu chuẩn (bảng event của Darwin Core).
+model SurveyEvent {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  parentCode   String?
+  type         String
+  protocol     String?       @db.Text
+  dateLabel    String?
+  startDate    DateTime?
+  locality     String?
+  sampleSize   Float?
+  sampleUnit   String?
+  lat          Float?
+  lng          Float?
+  datasetId    String?
+  dataset      Dataset?      @relation(fields: [datasetId], references: [id], onDelete: SetNull)
+  observations Observation[]
+  measurements Measurement[]
+
+  @@index([type])
+  @@index([parentCode])
+}
+
+/// Số đo (chu vi, chiều cao, tán cây; khoảng cách, góc phương vị đàn voọc; chiều dài tuyến).
+model Measurement {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  observationId String?
+  observation   Observation? @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  eventId       String?
+  event         SurveyEvent? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type          String
+  valueNum      Float?
+  valueText     String?
+  unit          String?
+  method        String?
+
+  @@index([observationId])
+  @@index([eventId])
+  @@index([type])
+}
+
+/// Tài liệu tham khảo (có tiêu đề) trong CSDL Darwin Core.
+model Reference {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  title     String  @db.Text
+  authors   String? @db.Text
+  year      Int?
+  publisher String?
+  link      String? @db.Text
+  fileType  String?
+}
+
+/// Vấn đề chất lượng dữ liệu do CSDL Darwin Core ghi nhận (chỉ quản trị xem).
+model QaFlag {
+  id         String @id @default(cuid())
+  tableName  String
+  recordCode String
+  flag       String
+  detail     String @db.Text
+
+  @@index([flag])
 }

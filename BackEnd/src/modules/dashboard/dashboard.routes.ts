@@ -46,10 +46,10 @@ router.get(
       prisma.$queryRaw<{ year: bigint | number; grp: string; n: bigint }[]>`
         SELECT YEAR(o.observedAt) AS year, s.\`group\` AS grp, COUNT(*) AS n
         FROM Observation o JOIN Species s ON s.id = o.speciesId
-        WHERE o.status = 'APPROVED' AND (o.datasetId IS NULL OR o.datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY year, grp`,
+        WHERE o.status = 'APPROVED' AND o.observedAt IS NOT NULL AND (o.datasetId IS NULL OR o.datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY year, grp`,
       prisma.$queryRaw<{ month: bigint | number; n: bigint }[]>`
         SELECT MONTH(observedAt) AS month, COUNT(*) AS n
-        FROM Observation WHERE status = 'APPROVED' AND (datasetId IS NULL OR datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY month`,
+        FROM Observation WHERE status = 'APPROVED' AND observedAt IS NOT NULL AND (datasetId IS NULL OR datasetId IN (SELECT id FROM Dataset WHERE status = 'PUBLISHED')) GROUP BY month`,
       prisma.species.groupBy({ by: ['status'], _count: { _all: true } }),
       prisma.species.groupBy({ by: ['family'], where: { family: { not: null } }, _count: { _all: true } }),
       prisma.transectSighting.findMany({ select: { individuals: true, survey: { select: { year: true } } } }),
@@ -132,7 +132,7 @@ router.get(
     // Công khai: chỉ bản ghi đã duyệt của bộ đã công bố, KHÔNG có toạ độ, ghi chú, tên người ghi.
     // Loài được bảo vệ chỉ hiện khu vực thay cho địa điểm cụ thể.
     const rows = await prisma.observation.findMany({
-      where: { status: 'APPROVED', species: { published: true }, OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' } }] },
+      where: { status: 'APPROVED', observedAt: { not: null }, species: { published: true }, OR: [{ datasetId: null }, { dataset: { status: 'PUBLISHED' } }] },
       take: limit,
       orderBy: { observedAt: 'desc' },
       select: {

@@ -327,3 +327,13 @@ label.btn{cursor:pointer}
   .ed-grid.edit .ed-prev{display:none}.ed-grid.preview .ed-form{display:none}
   .prow-main{align-items:flex-start}.prow-th{width:56px;height:40px}
 }
+
+/* ── CSDL Darwin Core: ghi nhận, nguồn dữ liệu ── */
+.records table caption{text-align:left;font-weight:600;padding:6px 0;color:var(--ink)}
+.records .rec-m{display:block;margin-top:2px}.records .rec-ph{width:48px;height:48px;object-fit:cover;border-radius:6px;display:block}
+.records td small.block,.block{display:block}
+.tiles{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tiles li{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tiles b{display:block;font-size:24px;color:var(--blue)}.tiles span{color:var(--mute);font-size:13px}
+.refs{padding-left:18px;margin:0}.refs li{margin:0 0 8px;line-height:1.45}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.card h3{margin:20px 0 6px}

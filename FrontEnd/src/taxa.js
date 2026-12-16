@@ -35,6 +35,20 @@ export const BASIS = {
   OTHER: 'Khác',
 };
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '');
+/** Ngày ghi nhận: ngày cụ thể nếu có, nếu không thì nhãn thời gian gốc ("2021", "03/2012–12/2012"). */
+export const fmtWhen = (o) => (o.dateLabel ? o.dateLabel.replace(/^(\d{4})-(\d{2})\/(\d{4})-(\d{2})$/, '$2/$1–$4/$3') : o.observedAt ? fmtDate(o.observedAt) : 'Chưa rõ ngày');
+export const COORD_SRC = {
+  GPS_field: 'GPS thực địa', converted_UTM49N: 'Chuyển từ UTM 49N', converted_VN2000_assumed: 'Chuyển từ VN-2000 (giả định)', EXIF_GPS: 'GPS trong ảnh (EXIF)',
+};
+export const MEASURE = {
+  'stem circumference at 1.3 m (C1.3)': 'Chu vi thân tại 1,3 m', 'total height (Hvn)': 'Chiều cao vút ngọn', 'height': 'Chiều cao (cây tái sinh)',
+  'crown diameter east-west (ĐT)': 'Đường kính tán Đông–Tây', 'crown diameter north-south (BN)': 'Đường kính tán Bắc–Nam',
+  'stem cross-sectional area': 'Tiết diện thân', 'crown area': 'Diện tích tán', 'growth quality': 'Chất lượng sinh trưởng',
+  'regeneration origin': 'Nguồn gốc tái sinh', 'forest habitat code': 'Mã sinh cảnh rừng',
+  'observer-to-group distance': 'Khoảng cách người quan sát – đàn', 'bearing to group (from north)': 'Góc phương vị tới đàn (từ Bắc)', 'transect length': 'Chiều dài tuyến',
+};
+export const EVENT_TYPE = { Project: 'Dự án', Survey: 'Đợt điều tra', 'Survey day': 'Ngày khảo sát', Transect: 'Tuyến', Plot: 'Ô tiêu chuẩn' };
+
 export const fmtNum = (n) => (n == null ? '—' : Number(n).toLocaleString('vi-VN'));
 
 export const RECORD = {
