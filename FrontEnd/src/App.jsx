@@ -1,17 +1,21 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { NavLink, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
 import SpeciesList from './pages/SpeciesList.jsx';
 import SpeciesDetail from './pages/SpeciesDetail.jsx';
 const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
 import DataPage from './pages/DataPage.jsx';
+const About = lazy(() => import('./pages/About.jsx')); // trang giới thiệu nhiều ảnh/hiệu ứng: tải riêng
 import Contribute from './pages/Contribute.jsx';
 import Visit from './pages/Visit.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
+import Admin from './pages/Admin.jsx';
 import LoginPage from './pages/Login.jsx';
 import { isStaff, USER_ROLE } from './taxa.js';
+import { SearchProvider, useSearch } from './search.jsx';
+import { Ico } from './ui.jsx';
 
 // Chế độ nhúng: chạy trong iframe (hoặc ?embed=1) → bỏ đầu/chân trang vì trang cổng đã có,
 // và báo chiều cao cho trang cha tự co giãn iframe (xem public/embed.js).
@@ -20,6 +24,7 @@ const EMBED = IN_FRAME || new URLSearchParams(window.location.search).get('embed
 
 const NAV = [
   ['/', 'Trang chủ', true],
+  ['/gioi-thieu', 'Giới thiệu'],
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
   ['/tham-quan', 'Tham quan'],
@@ -27,6 +32,32 @@ const NAV = [
   ['/so-lieu', 'Dữ liệu mở'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
+
+const TABS = [
+  ['/', 'Trang chủ', 'home', true],
+  ['/loai', 'Loài', 'list'],
+  ['/ban-do', 'Bản đồ', 'map'],
+  ['/gui-ghi-nhan', 'Gửi', 'plus'],
+];
+
+function SearchButton() {
+  const { open } = useSearch();
+  return (
+    <button type="button" className="search-btn" onClick={open} aria-label="Tìm kiếm (phím Ctrl K hoặc /)">
+      <Ico n="search" /><span>Tìm loài, trang…</span><kbd>Ctrl K</kbd>
+    </button>
+  );
+}
+
+function ToTop() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > 700);
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return show ? <button type="button" className="to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Lên đầu trang"><Ico n="up" /></button> : null;
+}
 
 function Nav() {
   const { user, logout, switchRole } = useAuth();
@@ -37,14 +68,21 @@ function Nav() {
   const change = (e) => { setErr(''); switchRole(e.target.value).catch((x) => setErr(x.message)); };
   return (
     <div className="navbar">
-    <button type="button" className="nav-toggle" aria-expanded={open} aria-controls="nav-main" onClick={() => setOpen((v) => !v)}>
-      <span aria-hidden="true">{open ? '✕' : '☰'}</span> {open ? 'Đóng menu' : (NAV.find(([to, , end]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)))?.[1] || 'Menu')}
-    </button>
+    <div className="tabbar" role="navigation" aria-label="Truy cập nhanh">
+      {TABS.map(([to, label, ico, end]) => (
+        <NavLink key={to} to={to} end={end} className="tab"><Ico n={ico} size={22} /><span>{label}</span></NavLink>
+      ))}
+      <button type="button" className={`tab ${open ? 'active' : ''}`} aria-expanded={open} aria-controls="nav-main" onClick={() => setOpen((v) => !v)}>
+        <Ico n={open ? 'close' : 'menu'} size={22} /><span>{open ? 'Đóng' : 'Menu'}</span>
+      </button>
+    </div>
+    {open && <div className="sheet-back" onClick={() => setOpen(false)} />}
     <nav className={`nav ${open ? 'open' : ''}`} id="nav-main" aria-label="Điều hướng chính">
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={end}>{label}</NavLink>
       ))}
       {isStaff(user) && <NavLink to="/quan-ly">Quản lý</NavLink>}
+      {user?.role === 'ADMIN' && <NavLink to="/quan-tri" className="admin-link">Quản trị</NavLink>}
       <span className="navend">
         {user?.roles?.length > 1 && (
           <label className="rolesel">
@@ -93,10 +131,30 @@ function useEmbedHeight() {
   }, [loc.pathname]);
 }
 
+/** Vừa đăng nhập (hoặc đổi vai trò) thành quản trị → tự chuyển tới trang quản trị.
+ *  Không chuyển khi chỉ tải lại trang, và để màn "Chọn vai trò" tự quyết định cho tài khoản nhiều vai trò. */
+function AdminRedirect() {
+  const { user, ready } = useAuth();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const prev = useRef(undefined);
+  useEffect(() => {
+    if (!ready) return;
+    const role = user?.role ?? null;
+    if (prev.current === undefined) { prev.current = role; return; }
+    const was = prev.current;
+    prev.current = role;
+    if (role === 'ADMIN' && was !== 'ADMIN' && !(user.roles?.length > 1 && loc.pathname === '/dang-nhap')) nav('/quan-tri', { replace: true });
+  }, [user, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export default function App() {
   useEmbedHeight();
   return (
     <AuthProvider>
+     <SearchProvider>
+      <AdminRedirect />
       <div className={`app ${EMBED ? 'embed' : ''}`}>
         {!EMBED && (
           <header className="site-head">
@@ -108,6 +166,7 @@ export default function App() {
                   <b>Phần mềm quản lý đa dạng sinh học Sơn Trà trực tuyến</b>
                 </span>
               </Link>
+              <SearchButton />
             </div>
             <div className="menubar"><div className="wrap"><Nav /></div></div>
           </header>
@@ -116,6 +175,7 @@ export default function App() {
         <main className="wrap" id="main">
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/gioi-thieu" element={<Suspense fallback={<div className="state">Đang tải…</div>}><About /></Suspense>} />
             <Route path="/loai" element={<SpeciesList />} />
             <Route path="/loai/:id" element={<SpeciesDetail />} />
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
@@ -124,6 +184,7 @@ export default function App() {
             <Route path="/tin-tuc" element={<NewsList />} />
             <Route path="/tin-tuc/:slug" element={<NewsDetail />} />
             <Route path="/quan-ly" element={<Manage />} />
+            <Route path="/quan-tri" element={<Admin />} />
             <Route path="/dang-nhap" element={<LoginPage />} />
             <Route path="/gui-ghi-nhan" element={<Contribute />} />
             <Route path="*" element={<div className="state">Không tìm thấy trang. <Link to="/">Về trang chủ</Link></div>} />
@@ -138,7 +199,9 @@ export default function App() {
             </div>
           </footer>
         )}
+        <ToTop />
       </div>
+     </SearchProvider>
     </AuthProvider>
   );
 }

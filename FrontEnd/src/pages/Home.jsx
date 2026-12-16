@@ -1,12 +1,51 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { useApi } from '../useApi.js';
-import { Async, SpeciesCard, BarList } from '../ui.jsx';
+import { mediaUrl } from '../api.js';
+import { Async, SpeciesCard, StatusBadge, Ico, SkeletonGrid } from '../ui.jsx';
+import { useSearch } from '../search.jsx';
 import { GROUPS, GROUP, fmtDate, fmtNum } from '../taxa.js';
 
+const QUICK = [
+  ['/loai', 'list', 'Tra cứu loài', 'Danh lục hơn 800 loài, lọc theo nhóm và mức bảo tồn'],
+  ['/ban-do', 'map', 'Bản đồ ghi nhận', 'Xem nơi các loài đã được ghi nhận'],
+  ['/tham-quan', 'compass', 'Đi tham quan', 'Điểm dừng, tuyến và lưu ý cho du khách'],
+  ['/gui-ghi-nhan', 'plus', 'Gửi ghi nhận', 'Đóng góp quan sát của bạn cho khoa học'],
+];
+
+/** Loài trong ngày: cố định theo ngày (mọi người cùng thấy một loài), bấm “Loài khác” để xem ngẫu nhiên. */
+function Spotlight({ list }) {
+  const pool = useMemo(() => {
+    const withImg = list.filter((x) => x.primaryImage);
+    const rich = withImg.filter((x) => (x.description || x.identification || x.ecology || '').length > 40);
+    return rich.length ? rich : withImg;
+  }, [list]);
+  const day = Math.floor(Date.now() / 86400000);
+  const [shift, setShift] = useState(0);
+  if (!pool.length) return null;
+  const s = pool[(day + shift) % pool.length];
+  const g = GROUP[s.group];
+  const blurb = [s.description, s.identification, s.ecology, s.habitat].find((t) => t && t.length > 40) || '';
+  return (
+    <section className="spot card" style={{ '--c': g?.color }}>
+      <Link to={`/loai/${s.id}`} className="spot-img" aria-label={s.name}><img src={mediaUrl(s.primaryImage.url || s.primaryImage.thumbUrl)} alt={s.name} /></Link>
+      <div className="spot-tx">
+        <p className="eyebrow">Loài hôm nay · {g?.label}</p>
+        <h2><Link to={`/loai/${s.id}`}>{s.name}</Link></h2>
+        <p className="sci"><em>{s.scientificName}</em></p>
+        <div className="row"><StatusBadge status={s.status} />{s.redBook && <span className="badge st-orange">Sách Đỏ VN · {s.redBook}</span>}</div>
+        {blurb && <p className="blurb">{blurb.length > 220 ? `${blurb.slice(0, 220).trim()}…` : blurb}</p>}
+        <div className="act">
+          <Link className="btn" to={`/loai/${s.id}`}>Xem hồ sơ</Link>
+          <button type="button" className="btn alt" onClick={() => setShift((v) => v + 1 + Math.floor(Math.random() * (pool.length - 1)))}><Ico n="shuffle" size={16} /> Loài khác</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
-  const nav = useNavigate();
-  const [q, setQ] = useState('');
+  const { open } = useSearch();
   const summary = useApi('/dashboard/summary');
   const filters = useApi('/map/filters');
   const featured = useApi('/species', { featured: 'true' });
@@ -22,13 +61,18 @@ export default function Home() {
           <p className="eyebrow">Rừng gặp biển ngay giữa lòng thành phố</p>
           <h1>Đa dạng sinh học bán đảo Sơn Trà</h1>
           <p className="lead">Tra cứu các loài động, thực vật, xem nơi ghi nhận trên bản đồ và đóng góp quan sát của bạn.</p>
-          <form className="search" onSubmit={(e) => { e.preventDefault(); nav(`/loai?q=${encodeURIComponent(q)}`); }} role="search">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm loài: chà vá chân nâu, san hô…" aria-label="Tìm loài" />
-            <button type="submit" className="btn">Tìm loài</button>
-          </form>
+          <button type="button" className="hero-search" onClick={open}>
+            <Ico n="search" size={22} /><span>Tìm loài: chà vá chân nâu, san hô, Cu li…</span><kbd>Ctrl K</kbd>
+          </button>
         </div>
         <div className="hero-fig" aria-hidden="true" />
       </section>
+
+      <nav className="quick" aria-label="Truy cập nhanh">
+        {QUICK.map(([to, ico, t, d]) => (
+          <Link key={to} to={to} className="card qk"><span className="qk-ic"><Ico n={ico} size={26} /></span><b>{t}</b><small>{d}</small></Link>
+        ))}
+      </nav>
 
       <section className="stats" aria-label="Số liệu chính">
         <Async res={summary}>{() => (
@@ -43,6 +87,8 @@ export default function Home() {
         )}</Async>
       </section>
 
+      <Async res={featured}>{(list) => <Spotlight list={list} />}</Async>
+
       <section>
         <h2>Duyệt theo nhóm sinh vật</h2>
         <div className="chips">
@@ -56,7 +102,7 @@ export default function Home() {
 
       <section>
         <div className="sec-head"><h2>Gương mặt Sơn Trà</h2><Link to="/loai">Xem toàn bộ danh lục →</Link></div>
-        <Async res={featured}>{(list) => (
+        <Async res={featured} skeleton={<SkeletonGrid n={4} />}>{(list) => (
           list.length ? <div className="grid four">{[...list].sort((a, b) => !!b.primaryImage - !!a.primaryImage).slice(0, 4).map((x) => <SpeciesCard key={x.id} s={x} />)}</div>
             : <p className="muted">Chưa có loài tiêu biểu.</p>
         )}</Async>

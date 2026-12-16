@@ -20,6 +20,7 @@
     "import:reference": "ts-node --transpile-only src/scripts/importReference.ts",
     "fetch:images": "ts-node --transpile-only src/scripts/fetchOpenImages.ts",
     "upload:media": "ts-node --transpile-only src/scripts/uploadMedia.ts",
+    "seed:accounts": "ts-node --transpile-only src/scripts/seedAccounts.ts",
     "import:images": "ts-node --transpile-only src/scripts/importImages.ts",
     "postinstall": "prisma generate"
   },

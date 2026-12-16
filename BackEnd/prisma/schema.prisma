@@ -436,6 +436,8 @@ model Post {
   slug         String     @unique
   title        String
   summary      String?    @db.Text
+  /// Ảnh bìa: đường dẫn /api/media/posts/<khoá>.webp (ảnh đã xoá EXIF/GPS khi tải lên)
+  cover        String?
   body         String     @db.LongText
   scientific   Boolean    @default(false)
   status       PostStatus @default(DRAFT)
