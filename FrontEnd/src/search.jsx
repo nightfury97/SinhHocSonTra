@@ -9,6 +9,7 @@ import { Ico } from './ui.jsx';
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 const PAGES = [
+  ['/gioi-thieu', 'Giới thiệu bán đảo Sơn Trà', 'Lịch sử, vai trò, đa dạng sinh học, mối đe doạ', 'news'],
   ['/loai', 'Danh lục loài', 'Tra cứu các loài đã ghi nhận', 'list'],
   ['/ban-do', 'Bản đồ ghi nhận', 'Xem điểm ghi nhận trên bán đảo', 'map'],
   ['/tham-quan', 'Tham quan Sơn Trà', 'Điểm dừng, tuyến và nơi ngắm loài', 'compass'],
