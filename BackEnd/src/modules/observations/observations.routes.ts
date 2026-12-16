@@ -52,7 +52,8 @@ router.get(
   '/',
   authenticate,
   asyncHandler(async (req, res) => {
-    const { status, mine, speciesId, datasetId, basisOfRecord } = req.query as Record<string, string | undefined>;
+    const { status, mine, speciesId, datasetId, basisOfRecord, q } = req.query as Record<string, string | undefined>;
+    const kw = (q || '').trim().slice(0, 80);
     const year = parseIntParam(req.query.year, 'year');
     const { page, pageSize, skip, take } = parsePaging(req.query);
 
@@ -63,6 +64,9 @@ router.get(
       speciesId: speciesId || undefined,
       datasetId: datasetId || undefined,
       observedAt: year ? { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } : undefined,
+      ...(kw
+        ? { OR: [{ externalId: { contains: kw } }, { place: { contains: kw } }, { note: { contains: kw } }, { recordedBy: { contains: kw } }, { species: { OR: [{ name: { contains: kw } }, { scientificName: { contains: kw } }] } }] }
+        : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -185,17 +189,44 @@ router.patch(
   })
 );
 
-/** Quản trị/Kiểm lâm sửa nội dung ghi nhận (địa điểm, ghi chú, số cá thể, toạ độ, ngày). */
+const optStr = (n: number) => z.string().trim().max(n).nullable().optional();
+/** Sửa chi tiết một bản ghi: nội dung, loài, toạ độ và các trường Darwin Core. Chuỗi rỗng = xoá giá trị. */
+const editSchema = z.object({
+  speciesId: z.string().min(1).optional(),
+  place: z.string().trim().min(1).max(300).optional(),
+  area: optStr(200),
+  note: z.string().max(5000).nullable().optional(),
+  count: z.number().int().positive().nullable().optional(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+  observedAt: z.coerce.date().nullable().optional(),
+  basisOfRecord: z.enum(['HUMAN_OBSERVATION', 'PRESERVED_SPECIMEN', 'MACHINE_OBSERVATION', 'OTHER']).optional(),
+  identifiedBy: optStr(200),
+  preparations: optStr(200),
+  recordedBy: optStr(200),
+  habitat: optStr(300),
+  dateLabel: optStr(60),
+  coordSource: optStr(60),
+  coordUncertaintyM: z.number().int().min(0).max(1000000).nullable().optional(),
+  sensitive: z.boolean().optional(),
+  sourceRef: optStr(300),
+});
+
+/** Quản trị/Kiểm lâm sửa chi tiết bản ghi (ghi nhật ký kèm danh sách trường đã đổi). */
 router.patch(
   '/:id',
   authenticate,
   authorize('ADMIN', 'RANGER'),
-  validateBody(observationSchema.omit({ speciesId: true }).extend({ speciesId: z.string().min(1).optional(), lat: z.number().nullable().optional(), lng: z.number().nullable().optional(), count: z.number().int().positive().nullable().optional(), note: z.string().nullable().optional() }).partial()),
+  validateBody(editSchema),
   asyncHandler(async (req, res) => {
     const existing = await prisma.observation.findUnique({ where: { id: req.params.id }, select: { id: true } });
     if (!existing) throw ApiError.notFound('Observation not found');
-    const o = await prisma.observation.update({ where: { id: req.params.id }, data: req.body });
-    await prisma.auditLog.create({ data: { userId: req.user!.id, action: 'observation.edit', speciesId: o.speciesId, detail: o.id } }).catch(() => undefined);
+    const data: Record<string, unknown> = { ...req.body };
+    for (const k of Object.keys(data)) if (data[k] === '') data[k] = null;
+    if (data.speciesId && !(await prisma.species.findUnique({ where: { id: String(data.speciesId) }, select: { id: true } }))) throw ApiError.badRequest('Loài không tồn tại');
+    if (data.place === null) delete data.place;
+    const o = await prisma.observation.update({ where: { id: req.params.id }, data });
+    await prisma.auditLog.create({ data: { userId: req.user!.id, action: 'observation.edit', speciesId: o.speciesId, detail: `${o.id} [${Object.keys(req.body).join(',')}]` } }).catch(() => undefined);
     res.json(o);
   })
 );

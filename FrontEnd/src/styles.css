@@ -416,3 +416,7 @@ p,li,.prose,.post-body p,.md p,.ab p{text-wrap:pretty}
 .env-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}.env-list li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.env-list li:last-child{border:0}.env-list div{display:grid;gap:2px}.env-list small{color:var(--muted,#667);font-size:13px}.env-score{display:grid;justify-items:end;text-align:right}.env-score b{font-size:1.4rem;line-height:1}
 
 .news-write{margin-bottom:16px}.news-write>summary{cursor:pointer;font-weight:600}.news-write[open]>summary{margin-bottom:12px}
+
+.obs-edit{grid-column:1/-1;padding:14px;background:var(--sky);border-radius:10px;display:grid;gap:10px}.obs-edit h4{margin:6px 0 0;font-size:.95rem;color:var(--blue2,#3e6fae)}.obs-edit textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.ph-rm{display:inline-grid;gap:4px;justify-items:center}
+
+.rec-code{font-size:13px;color:var(--mute)}.rec-code code{background:#eef3f9;padding:1px 6px;border-radius:5px;color:var(--ink);user-select:all}

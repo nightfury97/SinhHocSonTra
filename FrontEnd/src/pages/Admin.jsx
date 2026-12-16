@@ -353,6 +353,7 @@ function Quality() {
                       <p>{q.detail}</p>
                       <div className="qa-bot">
                         <span className="muted">{status === 'done' ? `Đã xử lý: ${q.resolution || ''}` : `Đề xuất: ${q.action}`}</span>
+                        {q.tableName === 'occurrence' && <Link className="btn sm alt" to={`/quan-tri?tab=data&q=${encodeURIComponent(q.recordCode)}`}>Mở bản ghi</Link>}
                         {status === 'open'
                           ? <button type="button" className="btn sm" onClick={() => run(() => api('/admin/qa/resolve', { method: 'POST', body: { ids: [q.id] } }))}>Xử lý theo đề xuất</button>
                           : <button type="button" className="btn sm alt" onClick={() => run(() => api('/admin/qa/reopen', { method: 'POST', body: { ids: [q.id] } }))}>Mở lại</button>}
