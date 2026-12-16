@@ -29,6 +29,8 @@ const ICONS = {
   link: 'M10.6 13.4a3 3 0 0 0 4.2 0l3.5-3.5a3 3 0 0 0-4.2-4.2l-1 1 1.4 1.4 1-1a1 1 0 0 1 1.4 1.4l-3.5 3.5a1 1 0 0 1-1.4 0zm2.8-2.8a3 3 0 0 0-4.2 0l-3.5 3.5a3 3 0 0 0 4.2 4.2l1-1-1.4-1.4-1 1a1 1 0 0 1-1.4-1.4l3.5-3.5a1 1 0 0 1 1.4 0z',
   up: 'M12 5 4 13l1.4 1.4L11 8.8V20h2V8.8l5.6 5.6L20 13z',
 };
+/** Ảnh chung (có chữ NO IMAGE) cho loài chưa có ảnh, để các thẻ đồng nhất. */
+export const NO_IMAGE = `${import.meta.env.BASE_URL}img/no-image.svg`;
 export const Ico = ({ n, size = 20 }) => <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d={ICONS[n]} /></svg>;
 
 export const ErrorBox = ({ error }) => <div className="state err" role="alert">{error?.message || 'Có lỗi xảy ra.'}</div>;
@@ -65,7 +67,7 @@ export function SpeciesRow({ s }) {
   return (
     <Link to={`/loai/${s.id}`} className="card sp-row">
       <div className="sp-th" style={{ '--c': g?.color }}>
-        {s.primaryImage ? <img src={mediaUrl(s.primaryImage.thumbUrl)} alt="" loading="lazy" /> : <span aria-hidden="true">{s.tag}</span>}
+        {s.primaryImage ? <img src={mediaUrl(s.primaryImage.thumbUrl)} alt="" loading="lazy" /> : <img className="noimg" src={NO_IMAGE} alt="" loading="lazy" />}
       </div>
       <div className="sp-rb">
         <h3>{s.name}</h3>
@@ -83,7 +85,7 @@ export function SpeciesCard({ s }) {
   return (
     <Link to={`/loai/${s.id}`} className="card sp-card">
       <div className="sp-img" style={{ '--c': g?.color }}>
-        {img ? <img src={mediaUrl(img.thumbUrl)} alt={s.name} loading="lazy" /> : <span aria-hidden="true">{s.tag}</span>}
+        {img ? <img src={mediaUrl(img.thumbUrl)} alt={s.name} loading="lazy" /> : <img className="noimg" src={NO_IMAGE} alt={`${s.name}: chưa có ảnh`} loading="lazy" />}
       </div>
       <div className="sp-body">
         <h3>{s.name}</h3>
