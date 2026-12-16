@@ -72,7 +72,7 @@ function ImportWizard({ onDone }) {
   const [file, setFile] = useState(null);
   const [mapping, setMapping] = useState(null);
   const [prev, setPrev] = useState(null);
-  const [meta, setMeta] = useState({ code: '', name: '', publisher: '', license: '' });
+  const [meta, setMeta] = useState({ code: '', name: '', publisher: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -147,7 +147,6 @@ function ImportWizard({ onDone }) {
               </div>
               <div className="two">
                 <label>Đơn vị cung cấp<input value={meta.publisher} onChange={(e) => setMeta({ ...meta, publisher: e.target.value })} /></label>
-                <label>Giấy phép sử dụng<input value={meta.license} placeholder="VD: CC BY 4.0" onChange={(e) => setMeta({ ...meta, license: e.target.value })} /></label>
               </div>
               <button type="button" className="btn" disabled={busy || !meta.code || !meta.name} onClick={importNow}>Nhập {prev.summary.rows} dòng và gửi duyệt</button>
             </fieldset>
