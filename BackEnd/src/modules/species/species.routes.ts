@@ -7,6 +7,16 @@ import { authenticate, authorize, optionalAuthenticate } from '../../middleware/
 import { ApiError } from '../../utils/ApiError';
 import { CONSERVATION_STATUSES, TAXON_GROUPS, parseEnumParam } from '../../utils/enums';
 import { IMAGE_ORDER, addSpeciesImage, removeImageFiles, serializeImage } from './images';
+import { slugify } from '../datasets/importers/taxonomy';
+
+/** Mã ngắn (tối đa 4 ký tự) và slug duy nhất cho loài mới thêm tay. */
+export async function newSpeciesKeys(name: string, scientificName: string) {
+  const initials = name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'SP';
+  const base = slugify(scientificName).slice(0, 80) || 'loai';
+  let slug = base;
+  for (let i = 2; await prisma.species.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
+  return { tag: initials, slug };
+}
 
 const router = Router();
 
@@ -96,9 +106,10 @@ router.post(
   '/',
   authenticate,
   authorize('ADMIN', 'RANGER'),
-  validateBody(speciesSchema),
+  validateBody(speciesSchema.extend({ slug: z.string().min(1).optional(), tag: z.string().min(1).max(4).optional() })),
   asyncHandler(async (req, res) => {
-    const species = await prisma.species.create({ data: req.body });
+    const keys = await newSpeciesKeys(req.body.name, req.body.scientificName);
+    const species = await prisma.species.create({ data: { ...keys, ...req.body } });
     // Lưu ý: tên khoa học là duy nhất (khoá ghép với dữ liệu nhập từ file).
     res.status(201).json(species);
   })

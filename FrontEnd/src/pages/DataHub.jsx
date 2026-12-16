@@ -11,7 +11,7 @@ export default function DataHub() {
   const tab = sp.get('tab') === 'tai-lieu' ? 'tai-lieu' : 'du-lieu';
   return (
     <>
-      <PageHead title="Dữ liệu và tài liệu" lead="Số liệu tổng hợp, bộ dữ liệu Darwin Core tải về, và thư viện tài liệu gốc về đa dạng sinh học Sơn Trà." />
+      <PageHead title="Dữ liệu" lead="Số liệu tổng hợp, bộ dữ liệu Darwin Core tải về, và thư viện tài liệu gốc về đa dạng sinh học Sơn Trà." />
       <div className="tabs" role="tablist">
         {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setSp(k === 'du-lieu' ? {} : { tab: k }, { replace: true })}>{l}</button>)}
       </div>
