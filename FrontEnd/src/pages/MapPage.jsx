@@ -10,6 +10,8 @@ import { GROUPS, GROUP, fmtWhen } from '../taxa.js';
 
 const STYLE_URL = import.meta.env.VITE_MAP_STYLE_URL || 'https://map.qk4.baga.vn/styles/basic-preview/style.json';
 const CENTER = [108.272, 16.118];
+// Khung bán đảo Sơn Trà (Tây-Nam, Đông-Bắc): bản đồ luôn mở ở khung này.
+const PENINSULA = [[108.19, 16.065], [108.345, 16.17]];
 const BBOX = { lat: [15.95, 16.25], lng: [108.05, 108.45] };
 
 // Lớp GeoJSON do máy chủ phát (BackEnd/data/geo). Nguồn là gói bàn giao (minh hoạ, chưa xác minh) nên MẶC ĐỊNH KHÔNG hiển thị:
@@ -122,7 +124,7 @@ export default function MapPage({ tour = false }) {
   useEffect(() => {
     let m;
     try {
-      m = new maplibregl.Map({ container: el.current, style: STYLE_URL, center: CENTER, zoom: 11.6, attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors · Esri' } });
+      m = new maplibregl.Map({ container: el.current, style: STYLE_URL, center: CENTER, zoom: 11.6, bounds: PENINSULA, fitBoundsOptions: { padding: 20 }, attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors · Esri' } });
     } catch (e) { setMapErr(e); return undefined; }
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -186,11 +188,6 @@ export default function MapPage({ tour = false }) {
       properties: { id: p.id, group: p.species.group, name: p.species.name, scientificName: p.species.scientificName, speciesId: p.species.id, thumbUrl: p.species.thumbUrl, place: p.place, count: p.count, observedAt: p.observedAt, dateLabel: p.dateLabel, recordedBy: p.recordedBy, coordSource: p.coordSource, unc: p.coordUncertaintyM, source: p.dataset?.name },
     }));
     m.getSource('obs').setData({ type: 'FeatureCollection', features });
-    if (features.length) {
-      const b = new maplibregl.LngLatBounds();
-      features.forEach((f) => b.extend(f.geometry.coordinates));
-      m.fitBounds(b, { padding: 50, maxZoom: 14, duration: 400 });
-    }
   }, [points, ready]);
 
   // ── Lớp: bật tắt, độ trong suốt, vệ tinh ──
