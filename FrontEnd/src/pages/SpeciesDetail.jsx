@@ -153,13 +153,18 @@ export default function SpeciesDetail() {
           <div className="d-top">
             <div className="gallery">
               <div className="g-main" style={{ '--c': GROUP[s.group]?.color }}>
+<<<<<<< Updated upstream
                 {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <img className="noimg" src={NO_IMAGE} alt="Chưa có ảnh" />}
+=======
+                {cur ? <img src={mediaUrl(cur.url)} alt={cur.caption || s.name} /> : <span aria-hidden="true">{s.tag}</span>}
+                {cur?.credit && <span className="img-credit">© {cur.credit}</span>}
+>>>>>>> Stashed changes
               </div>
-              {cur && (cur.caption || cur.credit) && <p className="cap">{cur.caption} {cur.credit && <small>Ảnh: {cur.credit}{cur.takenAt ? ` · ${fmtWhen({ observedAt: cur.takenAt })}` : ''}{cur.license ? ` · ${cur.license}` : ''}</small>}</p>}
+              {cur && <p className="cap">{cur.caption} <small>Nguồn ảnh: {cur.credit || 'chưa ghi tác giả'}{cur.license ? ` · ${cur.license}` : ''} · CSDL Darwin Core Sơn Trà</small></p>}
               {imgs.length > 1 && (
                 <div className="thumbs">
                   {imgs.map((im, i) => (
-                    <button key={im.id} type="button" className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} aria-label={`Ảnh ${i + 1}`}>
+                    <button key={im.id} type="button" className={i === idx ? 'on' : ''} onClick={() => setIdx(i)} aria-label={`Ảnh ${i + 1}`} title={im.credit ? `Ảnh: ${im.credit}` : undefined}>
                       <img src={mediaUrl(im.thumbUrl)} alt="" loading="lazy" />
                     </button>
                   ))}
