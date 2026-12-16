@@ -5,8 +5,7 @@ import Home from './pages/Home.jsx';
 import SpeciesList from './pages/SpeciesList.jsx';
 import SpeciesDetail from './pages/SpeciesDetail.jsx';
 const MapPage = lazy(() => import('./pages/MapPage.jsx')); // tách maplibre (~800 kB) khỏi gói chính
-import DataPage from './pages/DataPage.jsx';
-import Library from './pages/Library.jsx';
+import DataHub from './pages/DataHub.jsx';
 import Contribute from './pages/Contribute.jsx';
 import { NewsList, NewsDetail } from './pages/News.jsx';
 import Manage from './pages/Manage.jsx';
@@ -26,8 +25,7 @@ const NAV = [
   ['/loai', 'Danh lục loài'],
   ['/ban-do', 'Bản đồ'],
   ['/tin-tuc', 'Tin tức'],
-  ['/tai-lieu', 'Tài liệu'],
-  ['/so-lieu', 'Dữ liệu mở'],
+  ['/so-lieu', 'Dữ liệu và tài liệu'],
   ['/gui-ghi-nhan', 'Gửi ghi nhận'],
 ];
 
@@ -177,8 +175,8 @@ export default function App() {
             <Route path="/loai" element={<SpeciesList />} />
             <Route path="/loai/:id" element={<SpeciesDetail />} />
             <Route path="/ban-do" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage /></Suspense>} />
-            <Route path="/so-lieu" element={<DataPage />} />
-            <Route path="/tai-lieu" element={<Library />} />
+            <Route path="/so-lieu" element={<DataHub />} />
+            <Route path="/tai-lieu" element={<Navigate to="/so-lieu?tab=tai-lieu" replace />} />
             <Route path="/tham-quan" element={<Navigate to="/" replace />} />
             <Route path="/ban-do-tham-quan" element={<Suspense fallback={<div className="state">Đang tải bản đồ…</div>}><MapPage tour /></Suspense>} />
             <Route path="/tin-tuc" element={<NewsList />} />

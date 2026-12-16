@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { mediaUrl } from '../api.js';
 import { useApi } from '../useApi.js';
-import { Async, Empty, PageHead } from '../ui.jsx';
+import { Async, Empty } from '../ui.jsx';
 import { fmtNum } from '../taxa.js';
 
 const fileUrl = (id, page, inline) => mediaUrl(`/api/dwc/references/${id}/file${inline ? '?inline=1' : ''}`) + (inline && page ? `#page=${page}` : '');
@@ -24,7 +24,7 @@ export function DocLinks({ doc, page }) {
 
 const meta = (d) => [d.authors, d.year, d.pageCount ? `${d.pageCount} trang` : null].filter(Boolean).join(' · ');
 
-export default function Library() {
+export default function LibraryPanel() {
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
   const [topic, setTopic] = useState('');
@@ -35,7 +35,7 @@ export default function Library() {
   const res = useApi(`/dwc/library${params.toString() ? `?${params}` : ''}`);
   return (
     <>
-      <PageHead title="Thư viện tài liệu" lead="Tài liệu gốc về đa dạng sinh học Sơn Trà. Tìm trong toàn văn (không cần gõ dấu), mở thẳng đến trang có nội dung." />
+      <p className="lead">Tài liệu gốc về đa dạng sinh học Sơn Trà. Tìm trong toàn văn (không cần gõ dấu), mở thẳng đến trang có nội dung.</p>
       <section className="card pad" style={{ display: 'grid', gap: 12 }}>
         <input type="search" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tìm trong nội dung tài liệu: tên loài, địa danh, từ khoá…" aria-label="Tìm trong tài liệu" />
         <Async res={res}>{(d) => (
