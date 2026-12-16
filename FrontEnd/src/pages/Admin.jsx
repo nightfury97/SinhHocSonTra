@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
@@ -366,7 +366,9 @@ const TAB_GROUPS = [
 
 export default function Admin() {
   const { user, ready } = useAuth();
-  const [tab, setTab] = useState('over');
+  const [sp, setSp] = useSearchParams();
+  const tab = TAB_GROUPS.some(([, t]) => t.some(([k]) => k === sp.get('tab'))) ? sp.get('tab') : 'over';
+  const setTab = (k) => setSp(k === 'over' ? {} : { tab: k }, { replace: true });
   if (!ready) return null;
   if (!user) return <Navigate to="/dang-nhap" replace />;
   if (user.role !== 'ADMIN') return <Navigate to="/" replace />;

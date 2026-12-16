@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, apiFile, download } from '../api.js';
 import { useApi } from '../useApi.js';
 import { useAuth } from '../auth.jsx';
@@ -284,7 +284,9 @@ const TABS = [
 
 export default function Manage() {
   const { user, ready } = useAuth();
-  const [tab, setTab] = useState('posts');
+  const [sp, setSp] = useSearchParams();
+  const tab = TABS.some((t) => t[0] === sp.get('tab')) ? sp.get('tab') : 'posts';
+  const setTab = (k) => setSp(k === 'posts' ? {} : { tab: k }, { replace: true });
   if (!ready) return null;
   if (!isStaff(user)) return <><PageHead title="Bàn làm việc" /><Empty>Trang dành cho cán bộ có tài khoản. <Link to="/gui-ghi-nhan">Đăng nhập</Link></Empty></>;
   const Cur = TABS.find((t) => t[0] === tab)[2];
