@@ -355,3 +355,7 @@ label.btn{cursor:pointer}
 .img-credit{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .toc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 -10px}.toc>span{font-weight:600;color:var(--mute);margin-right:4px}.toc .chip{cursor:pointer;font:inherit;font-weight:500}
 button.qk{font:inherit;text-align:left;cursor:pointer;justify-items:start;width:100%}button.qk b{font-size:1.05rem}
+.photo-pick{display:grid;gap:8px;justify-items:start}.pp-list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}.pp-list li{position:relative}.pp-list img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.pp-list button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#c0392b;color:#fff;cursor:pointer;line-height:1}
+.mine-ph{display:flex;gap:6px;margin-top:6px}.mine-ph img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.obs-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.obs-act .btn{width:auto;flex:none}
+.form label.check{display:flex;flex-direction:row;align-items:center;gap:8px}.form label.check input{width:auto}

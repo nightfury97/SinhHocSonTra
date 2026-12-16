@@ -8,6 +8,7 @@ import { POST_STATUS, USER_ROLE, fmtDate, fmtNum } from '../taxa.js';
 import { mediaUrl } from '../api.js';
 import { Markdown } from '../markdown.jsx';
 import PostEditor from './PostEditor.jsx';
+import DataAdmin from './DataAdmin.jsx';
 
 const ROLE_KEYS = Object.keys(USER_ROLE);
 const useReload = () => { const [v, set] = useState(0); return [v, () => set((x) => x + 1)]; };
@@ -356,7 +357,7 @@ function Phenology() {
   );
 }
 
-const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['qa', 'Chất lượng dữ liệu'], ['phen', 'Mùa vụ gợi ý'], ['sys', 'Hệ thống']];
+const TABS = [['over', 'Tổng quan'], ['news', 'Tin tức'], ['users', 'Tài khoản'], ['data', 'Quản lý dữ liệu'], ['qa', 'Chất lượng dữ liệu'], ['phen', 'Mùa vụ gợi ý'], ['sys', 'Hệ thống']];
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -372,6 +373,7 @@ export default function Admin() {
         {tab === 'over' && <Overview goNews={() => setTab('news')} />}
         {tab === 'news' && <News user={user} />}
         {tab === 'users' && <Users me={user.id} />}
+        {tab === 'data' && <DataAdmin />}
         {tab === 'qa' && <Quality />}
         {tab === 'phen' && <Phenology />}
         {tab === 'sys' && <System />}
