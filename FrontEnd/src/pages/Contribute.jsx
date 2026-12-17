@@ -162,7 +162,7 @@ export default function Contribute() {
   const [version, setVersion] = useState(0);
   return (
     <>
-      <PageHead title="Gửi ghi nhận" lead="Gặp một loài ở Sơn Trà? Chia sẻ để góp phần theo dõi đa dạng sinh học. Vui lòng không tiếp cận, quấy nhiễu hay thu bắt loài." />
+      <PageHead title="Gửi ghi nhận" lead="Chia sẻ để góp phần theo dõi đa dạng sinh học." />
       {!ready ? null : !user ? (
         <div className="g2">
           <section className="card pad">
