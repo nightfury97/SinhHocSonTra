@@ -267,13 +267,6 @@ export default function MapPage({ tour = false }) {
         {!tour && <section className="card pad">
           <h2>Chú giải</h2>
           <ul className="legend">{shownGroups.map((g) => <li key={g.value}><i style={{ background: g.color }} />{g.label}</li>)}</ul>
-          {withheld?.total > 0 && (
-            <p className="notice" style={{ marginTop: 12 }}>
-              {withheld.total.toLocaleString('vi-VN')} ghi nhận của các loài được bảo vệ không hiển thị vị trí để tránh bị săn bắt
-              {Object.keys(withheld.byArea).length > 0 && <> (theo khu vực: {Object.entries(withheld.byArea).map(([a, n]) => `${a} ${n}`).join('; ')})</>}.
-              {' '}{user ? <>Cán bộ cần xem có thể <Link to="/loai?redBook=any">gửi đề nghị theo từng loài</Link>.</> : <>Cán bộ có tài khoản <Link to="/gui-ghi-nhan">đăng nhập</Link> để gửi đề nghị xem.</>}
-            </p>
-          )}
         </section>}
         </aside>
         <div className="map-main">

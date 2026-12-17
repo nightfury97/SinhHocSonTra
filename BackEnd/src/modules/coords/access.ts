@@ -4,10 +4,10 @@ import { prisma } from '../../lib/prisma';
 /**
  * Quy tắc xem toạ độ gốc theo mức bảo vệ của loài (Species.protectionLevel):
  *  - Mức 3: ai cũng xem.
- *  - Mức 2: Kiểm lâm (RANGER) hoặc tài khoản được cấp quyền riêng cho loài đó (còn hạn, do người khác duyệt).
- *  - Mức 1 (loài bị săn bắt, buôn bán): chỉ Kiểm lâm. Quản trị viên KHÔNG tự xem được: lộ tài khoản quản trị
- *    thì cũng không lộ vị trí các loài dễ bị săn nhất. Không có cơ chế cấp quyền cho mức 1.
- * Mọi lượt trả toạ độ mức 1, 2 đều ghi AuditLog.
+ *  - Quản trị viên (ADMIN) và Kiểm lâm (RANGER): xem toạ độ mọi mức.
+ *  - Mức 2: tài khoản khác chỉ xem khi được cấp quyền riêng cho loài đó (còn hạn, do người khác duyệt).
+ *  - Mức 1 (loài bị săn bắt, buôn bán): không cấp quyền cho ai ngoài ADMIN và Kiểm lâm.
+ * Mọi lượt trả toạ độ mức 1, 2 đều ghi AuditLog (kể cả của ADMIN).
  */
 export const COORD_DAYS_MAX = 90;
 export const COORD_ACTIVE_MAX = 5;
@@ -33,7 +33,7 @@ export async function loadAccess(user?: { id: string; role: Role } | null): Prom
 
 export function canSeeCoords(a: ViewerAccess, level: number, speciesId: string | null | undefined): boolean {
   if (level <= 0 || level >= 3) return true;
-  if (a.role === 'RANGER') return true;
+  if (a.role === 'RANGER' || a.role === 'ADMIN') return true;
   if (level === 1) return false;
   return !!speciesId && a.grants.has(speciesId);
 }
