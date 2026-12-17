@@ -219,7 +219,7 @@ function CoordsTab({ user }) {
   return (
     <>
       {err && <p className="err" role="alert">{err}</p>}
-      <p className="note">Loài mức 1 (bị săn bắt, buôn bán): chỉ Kiểm lâm xem được toạ độ, không cấp theo đề nghị. Loài mức 2: cấp theo từng loài, có thời hạn, người khác duyệt. Mọi lượt xem đều ghi nhật ký.</p>
+      <p className="note">Loài mức 1 (bị săn bắt, buôn bán): chỉ Kiểm lâm và Quản trị viên xem được toạ độ, không cấp theo đề nghị. Loài mức 2: cấp theo từng loài, có thời hạn, người khác duyệt. Mọi lượt xem đều ghi nhật ký.</p>
       {approver && <>
         <h3>Đề nghị chờ duyệt và quyền đang hiệu lực</h3>
         <Async res={all}>{(l) => {
