@@ -445,22 +445,24 @@ export default function Admin() {
   return (
     <>
       <PageHead title={admin ? 'Quản trị hệ thống' : 'Xử lý hồ sơ'} lead={admin ? `Xin chào ${user.name}. Xử lý hồ sơ chuyên môn, giám sát và cấu hình toàn hệ thống: tài khoản, danh mục dữ liệu, chất lượng dữ liệu.` : `Xin chào ${user.name} · ${USER_ROLE[user.role]}. Nhập bộ dữ liệu, xử lý phiếu sửa hồ sơ loài, phân quyền toạ độ.`} />
-      <div className="tab-groups" role="tablist">
-        {groups.map(([g, tabs]) => (
-          <div key={g} className="tab-group">{admin && <small>{g}</small>}
-            <div className="tabs">{tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: 'grid', gap: 18 }}>
-        {Hs && <Hs user={user} />}
-        {admin && tab === 'over' && <Overview goNews={() => setTab('news')} />}
-        {admin && tab === 'news' && <News user={user} />}
-        {admin && tab === 'users' && <Users me={user.id} />}
-        {admin && tab === 'data' && <DataAdmin />}
-        {admin && tab === 'qa' && <Quality />}
-        {admin && tab === 'phen' && <Phenology />}
-        {admin && tab === 'sys' && <System />}
+      <div className="admin-layout">
+        <nav className="admin-menu" aria-label="Chức năng quản trị">
+          {groups.map(([g, tabs]) => (
+            <div key={g} className="am-group">{admin && <small>{g}</small>}
+              <ul>{tabs.map(([k, label]) => <li key={k}><button type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{label}</button></li>)}</ul>
+            </div>
+          ))}
+        </nav>
+        <div className="admin-main" style={{ display: 'grid', gap: 18, alignContent: 'start' }}>
+          {Hs && <Hs user={user} />}
+          {admin && tab === 'over' && <Overview goNews={() => setTab('news')} />}
+          {admin && tab === 'news' && <News user={user} />}
+          {admin && tab === 'users' && <Users me={user.id} />}
+          {admin && tab === 'data' && <DataAdmin />}
+          {admin && tab === 'qa' && <Quality />}
+          {admin && tab === 'phen' && <Phenology />}
+          {admin && tab === 'sys' && <System />}
+        </div>
       </div>
     </>
   );
