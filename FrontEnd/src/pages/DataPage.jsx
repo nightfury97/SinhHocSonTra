@@ -29,10 +29,27 @@ function Phenology() {
 const STATUS_ORDER = ['CR', 'EN', 'VU', 'NT', 'LC', 'DD', 'NE', 'HERITAGE'];
 const LEVEL = { GOOD: 'Tốt', GOOD_2: 'Khá tốt', FAIR: 'Trung bình', POOR: 'Kém' };
 
+/** Dữ liệu mở: tải Darwin Core và danh sách bộ dữ liệu đã công bố (hiện ở tab Thư viện tài liệu). */
+export function OpenData() {
+  const sets = useApi('/datasets/public');
+  return (
+    <section className="card pad">
+        <h2>Dữ liệu mở</h2>
+        <p>Tệp <b>Darwin Core</b> (CSV) gồm các ghi nhận đã xác thực của các bộ dữ liệu đã công bố, dùng được với GBIF và các công cụ sinh học. Toạ độ của loài được bảo vệ luôn bị bỏ, chỉ ghi khu vực.</p>
+        <p><a className="btn" href={mediaUrl('/api/export/darwin-core.csv')} download>Tải Darwin Core (CSV)</a></p>
+        <Async res={sets}>{(list) => list.length > 0 && (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Bản ghi</th></tr></thead>
+            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
+          </table></div>
+        )}</Async>
+      </section>
+  );
+}
+
 export default function DataPanel() {
   const charts = useApi('/dashboard/charts');
   const env = useApi('/dashboard/env-stations');
-  const sets = useApi('/datasets/public');
 
   return (
     <>
@@ -70,17 +87,6 @@ export default function DataPanel() {
           </div>
         </>
       )}</Async>
-      <section className="card pad">
-        <h2>Dữ liệu mở</h2>
-        <p>Tệp <b>Darwin Core</b> (CSV) gồm các ghi nhận đã xác thực của các bộ dữ liệu đã công bố, dùng được với GBIF và các công cụ sinh học. Toạ độ của loài được bảo vệ luôn bị bỏ, chỉ ghi khu vực.</p>
-        <p><a className="btn" href={mediaUrl('/api/export/darwin-core.csv')} download>Tải Darwin Core (CSV)</a></p>
-        <Async res={sets}>{(list) => list.length > 0 && (
-          <div className="table-wrap"><table>
-            <thead><tr><th>Bộ dữ liệu</th><th>Đơn vị cung cấp</th><th>Bản ghi</th></tr></thead>
-            <tbody>{list.map((d) => <tr key={d.id}><td>{d.name}</td><td>{d.publisher || '—'}</td><td>{d._count.observations + d._count.surveys}</td></tr>)}</tbody>
-          </table></div>
-        )}</Async>
-      </section>
       <Phenology />
       <SourcesSection />
     </>
